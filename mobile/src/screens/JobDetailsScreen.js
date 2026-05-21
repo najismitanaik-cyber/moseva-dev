@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useContext } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, SafeAreaView } from 'react-native';
+import { AuthContext } from '../context/AuthContext';
 
 export default function JobDetailsScreen({ route, navigation }) {
   const { job } = route.params;
+  const { user } = useContext(AuthContext);
+
+  const isServicePartner = user?.role === 'service_partner';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -34,12 +38,18 @@ export default function JobDetailsScreen({ route, navigation }) {
       </ScrollView>
 
       <View style={styles.footer}>
-        <TouchableOpacity 
-          style={styles.primaryButton} 
-          onPress={() => navigation.navigate('SubmitProposal', { job })}
-        >
-          <Text style={styles.primaryButtonText}>Submit Proposal</Text>
-        </TouchableOpacity>
+        {isServicePartner ? (
+          <TouchableOpacity 
+            style={styles.primaryButton} 
+            onPress={() => navigation.navigate('SubmitProposal', { job })}
+          >
+            <Text style={styles.primaryButtonText}>Submit Proposal</Text>
+          </TouchableOpacity>
+        ) : (
+          <Text style={styles.helperText}>
+            Logged in as {user?.role || 'guest'}. Only Service Partners can submit proposals.
+          </Text>
+        )}
       </View>
     </SafeAreaView>
   );
@@ -136,5 +146,12 @@ const styles = StyleSheet.create({
     color: '#ffffff',
     fontSize: 18,
     fontWeight: 'bold',
+  },
+  helperText: {
+    color: '#9ca3af',
+    fontSize: 15,
+    textAlign: 'center',
+    fontStyle: 'italic',
+    lineHeight: 22,
   },
 });

@@ -1,7 +1,8 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logoutUser } from '../store/slices/authSlice';
+import { markNotificationAsRead, markAllNotificationsAsRead } from '../store/slices/notificationSlice';
 
 export default function NavBar() {
   const { isAuthenticated, user } = useSelector((state) => state.auth);
@@ -10,9 +11,20 @@ export default function NavBar() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
+  const [showNotifications, setShowNotifications] = useState(false);
+
   const handleLogout = () => {
     dispatch(logoutUser());
     navigate('/login');
+  };
+
+  const handleMarkAsRead = (id) => {
+    dispatch(markNotificationAsRead(id));
+  };
+
+  const handleMarkAllAsRead = (e) => {
+    e.stopPropagation();
+    dispatch(markAllNotificationsAsRead());
   };
 
   // Count unread notifications
@@ -25,7 +37,7 @@ export default function NavBar() {
   }, 0);
 
   return (
-    <nav className="navbar animate-fade-in">
+    <nav className="navbar animate-fade-in" style={{ position: 'relative' }}>
       <Link to="/" className="navbar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
         <img src="/logo.png" alt="logo" style={{ width: '32px', height: '32px', borderRadius: '4px' }} />
         <span>MOSEVA</span>
@@ -38,6 +50,7 @@ export default function NavBar() {
             {(user?.role === 'admin' || user?.role === 'superadmin') && (
               <Link to="/admin" style={{ color: 'hsl(var(--primary))', fontWeight: 'bold' }}>Admin Panel</Link>
             )}
+            
             <Link to="/chat" style={{ position: 'relative' }}>
               Messages
               {unreadConversationsCount > 0 && (
@@ -46,6 +59,102 @@ export default function NavBar() {
                 </span>
               )}
             </Link>
+
+            {/* Live Notifications Dropdown */}
+            <div style={{ position: 'relative', display: 'inline-block' }}>
+              <button 
+                onClick={() => setShowNotifications(!showNotifications)}
+                style={{ 
+                  background: 'none', 
+                  border: 'none', 
+                  color: 'inherit', 
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                  fontSize: 'inherit',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.25rem',
+                  position: 'relative',
+                  padding: '0.25rem 0.5rem',
+                  borderRadius: '6px',
+                  transition: 'background 0.2s'
+                }}
+                className="hover-brighten"
+              >
+                🔔 Notifications
+                {unreadNotificationsCount > 0 && (
+                  <span className="badge badge-error" style={{ position: 'absolute', top: '-10px', right: '-8px', fontSize: '0.65rem', padding: '0.1rem 0.35rem' }}>
+                    {unreadNotificationsCount}
+                  </span>
+                )}
+              </button>
+
+              {showNotifications && (
+                <div className="glass-card animate-fade-in" style={{
+                  position: 'absolute',
+                  top: '100%',
+                  right: 0,
+                  marginTop: '0.75rem',
+                  width: '340px',
+                  maxHeight: '420px',
+                  overflowY: 'auto',
+                  zIndex: 2000,
+                  padding: '1rem',
+                  backgroundColor: 'hsl(var(--bg-surface))',
+                  border: '1px solid var(--border-glass)',
+                  boxShadow: '0 10px 30px rgba(0,0,0,0.6)',
+                  transform: 'none'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border-glass)', paddingBottom: '0.5rem', marginBottom: '0.75rem' }}>
+                    <span style={{ fontWeight: 'bold', fontSize: '0.9rem' }}>Recent Alerts</span>
+                    {unreadNotificationsCount > 0 && (
+                      <button 
+                        onClick={handleMarkAllAsRead}
+                        style={{ background: 'none', border: 'none', color: 'hsl(var(--primary))', fontSize: '0.75rem', cursor: 'pointer', fontWeight: '600' }}
+                      >
+                        Mark all read
+                      </button>
+                    )}
+                  </div>
+
+                  {notifications.length === 0 ? (
+                    <p style={{ textAlign: 'center', fontSize: '0.85rem', color: 'hsl(var(--text-muted))', padding: '1.5rem 0' }}>
+                      No notifications yet
+                    </p>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                      {notifications.map(n => (
+                        <div 
+                          key={n.notificationId} 
+                          onClick={() => handleMarkAsRead(n.notificationId)}
+                          style={{
+                            padding: '0.65rem',
+                            borderRadius: '8px',
+                            backgroundColor: n.isRead ? 'rgba(255,255,255,0.01)' : 'rgba(227, 114, 34, 0.06)',
+                            borderLeft: n.isRead ? '2px solid transparent' : '2px solid hsl(var(--primary))',
+                            cursor: 'pointer',
+                            transition: 'var(--transition-smooth)',
+                            fontSize: '0.8rem',
+                            textAlign: 'left'
+                          }}
+                        >
+                          <div style={{ fontWeight: n.isRead ? '500' : '700', color: 'hsl(var(--text-primary))', marginBottom: '0.15rem' }}>
+                            {n.title}
+                          </div>
+                          <div style={{ color: 'hsl(var(--text-secondary))', marginBottom: '0.25rem', fontSize: '0.75rem', lineHeight: '1.3' }}>
+                            {n.message}
+                          </div>
+                          <div style={{ fontSize: '0.65rem', color: 'hsl(var(--text-muted))' }}>
+                            {new Date(n.createdAt).toLocaleDateString()} at {new Date(n.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             <span className="badge badge-success" style={{ textTransform: 'capitalize', fontSize: '0.75rem' }}>
               {user?.role?.replace('_', ' ')}
             </span>

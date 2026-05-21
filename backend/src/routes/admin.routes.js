@@ -4,8 +4,8 @@ const authenticate = require('../middleware/auth');
 
 const router = express.Router();
 
-// All admin routes require authentication + admin or superadmin role
-router.use(authenticate, authenticate.authorize('admin', 'superadmin'));
+// All admin routes require authentication + admin, superadmin, or steward role
+router.use(authenticate, authenticate.authorize('admin', 'superadmin', 'steward'));
 
 // Dashboard stats
 router.get('/dashboard', adminController.getDashboardStats);

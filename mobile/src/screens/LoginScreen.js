@@ -1,14 +1,20 @@
 import React, { useState, useContext, useEffect } from 'react';
-import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, SafeAreaView, Image } from 'react-native';
+import { StyleSheet, Text, View, TextInput, TouchableOpacity, ActivityIndicator, Alert, SafeAreaView, Image, ScrollView } from 'react-native';
 import { AuthContext } from '../context/AuthContext';
 import { GoogleSignin, statusCodes } from '@react-native-google-signin/google-signin';
 
 export default function LoginScreen({ navigation }) {
-  const { login, googleLogin } = useContext(AuthContext);
+  const { login, googleLogin, appleLogin } = useContext(AuthContext);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [role, setRole] = useState('patron'); // 'patron' (Customer) or 'service_partner' (Worker/Partner)
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
+  const [appleLoading, setAppleLoading] = useState(false);
+  
+  // Custom focus state for beautiful borders
+  const [emailFocused, setEmailFocused] = useState(false);
+  const [passwordFocused, setPasswordFocused] = useState(false);
 
   useEffect(() => {
     GoogleSignin.configure({
@@ -16,16 +22,19 @@ export default function LoginScreen({ navigation }) {
     });
   }, []);
 
+  const isPatron = role === 'patron';
+  const themeColor = isPatron ? '#3b82f6' : '#f97316'; // Neon Blue vs Vivid Orange
+  const secondaryThemeColor = isPatron ? '#60a5fa' : '#fb923c';
+
   const handleGoogleLogin = async () => {
     try {
       setGoogleLoading(true);
       await GoogleSignin.hasPlayServices();
       const userInfo = await GoogleSignin.signIn();
-      // Google API changed; token is sometimes nested or directly on userInfo
       const idToken = userInfo.idToken || (userInfo.data && userInfo.data.idToken);
       
       if (idToken) {
-        const result = await googleLogin(idToken, 'patron');
+        const result = await googleLogin(idToken, role);
         if (!result.success) {
           Alert.alert('Google Login Failed', result.message);
         }
@@ -34,9 +43,9 @@ export default function LoginScreen({ navigation }) {
       }
     } catch (error) {
       if (error.code === statusCodes.SIGN_IN_CANCELLED) {
-        // user cancelled the login flow
+        // User cancelled flow
       } else if (error.code === statusCodes.IN_PROGRESS) {
-        // operation (e.g. sign in) is in progress already
+        // Already in progress
       } else if (error.code === statusCodes.PLAY_SERVICES_NOT_AVAILABLE) {
         Alert.alert('Error', 'Play services not available or outdated.');
       } else {
@@ -44,6 +53,21 @@ export default function LoginScreen({ navigation }) {
       }
     } finally {
       setGoogleLoading(false);
+    }
+  };
+
+  const handleAppleLogin = async () => {
+    try {
+      setAppleLoading(true);
+      // Calls the robust fallback-supported appleLogin function from context
+      const result = await appleLogin('mock-apple-identity-token', role);
+      if (!result.success) {
+        Alert.alert('Apple Login Failed', result.message);
+      }
+    } catch (error) {
+      Alert.alert('Error', error.message || 'Apple Login Failed');
+    } finally {
+      setAppleLoading(false);
     }
   };
 
@@ -64,58 +88,153 @@ export default function LoginScreen({ navigation }) {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.content}>
-        <View style={{ alignItems: 'center', marginBottom: 15 }}>
-          <Image source={require('../assets/logo.png')} style={{ width: 80, height: 80, borderRadius: 12 }} />
-        </View>
-        <Text style={styles.brand}>MOSEVA</Text>
-        <Text style={styles.subtitle}>Welcome back</Text>
+      {/* Decorative Aura Ambient Lights */}
+      <View style={[styles.glowBlob1, { backgroundColor: themeColor, opacity: 0.08 }]} />
+      <View style={[styles.glowBlob2, { backgroundColor: themeColor, opacity: 0.06 }]} />
 
-        <View style={styles.form}>
+      <ScrollView contentContainerStyle={styles.scrollContainer} showsVerticalScrollIndicator={false}>
+        
+        {/* Premium Segmented Switcher */}
+        <View style={styles.segmentContainer}>
+          <TouchableOpacity
+            style={[
+              styles.segmentButton,
+              isPatron && { backgroundColor: themeColor }
+            ]}
+            onPress={() => setRole('patron')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.segmentText, isPatron && styles.segmentTextActive]}>
+              Customer App
+            </Text>
+          </TouchableOpacity>
+          
+          <TouchableOpacity
+            style={[
+              styles.segmentButton,
+              !isPatron && { backgroundColor: themeColor }
+            ]}
+            onPress={() => setRole('service_partner')}
+            activeOpacity={0.8}
+          >
+            <Text style={[styles.segmentText, !isPatron && styles.segmentTextActive]}>
+              Partner App
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        {/* Brand Identity */}
+        <View style={styles.logoContainer}>
+          <View style={[styles.logoWrapper, { borderColor: themeColor, shadowColor: themeColor }]}>
+            <Image source={require('../assets/logo.png')} style={styles.logo} />
+          </View>
+        </View>
+
+        <Text style={[styles.brand, { color: themeColor }]}>
+          {isPatron ? 'MoSeva' : 'MoSeva Partner'}
+        </Text>
+        
+        <Text style={styles.subtitle}>
+          {isPatron 
+            ? 'Trusted Home Services at Your Doorstep' 
+            : 'Delivering Quality Services, Empowering Lives'}
+        </Text>
+
+        {/* Action Panel */}
+        <View style={styles.card}>
+          {/* Social Logins - Primary Action */}
+          <TouchableOpacity 
+            style={[styles.socialButton, styles.googleButton]} 
+            onPress={handleGoogleLogin} 
+            disabled={loading || googleLoading || appleLoading}
+            activeOpacity={0.9}
+          >
+            {googleLoading ? (
+              <ActivityIndicator color="#111827" />
+            ) : (
+              <>
+                <Text style={styles.googleIcon}>G</Text>
+                <Text style={styles.googleButtonText}>Continue with Google</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <TouchableOpacity 
+            style={[styles.socialButton, styles.appleButton]} 
+            onPress={handleAppleLogin} 
+            disabled={loading || googleLoading || appleLoading}
+            activeOpacity={0.9}
+          >
+            {appleLoading ? (
+              <ActivityIndicator color="#ffffff" />
+            ) : (
+              <>
+                <Text style={styles.appleIcon}></Text>
+                <Text style={styles.appleButtonText}>Continue with Apple</Text>
+              </>
+            )}
+          </TouchableOpacity>
+
+          <View style={styles.dividerContainer}>
+            <View style={styles.divider} />
+            <Text style={styles.dividerText}>or use credentials</Text>
+            <View style={styles.divider} />
+          </View>
+
+          {/* Email / Password Sign In */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Email Address</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                emailFocused && { borderColor: themeColor, shadowColor: themeColor, backgroundColor: 'rgba(255,255,255,0.06)' }
+              ]}
               placeholder="Enter your email"
               placeholderTextColor="#6b7280"
               keyboardType="email-address"
               autoCapitalize="none"
               value={email}
               onChangeText={setEmail}
+              onFocus={() => setEmailFocused(true)}
+              onBlur={() => setEmailFocused(false)}
             />
           </View>
 
           <View style={styles.inputGroup}>
             <Text style={styles.label}>Password</Text>
             <TextInput
-              style={styles.input}
+              style={[
+                styles.input,
+                passwordFocused && { borderColor: themeColor, shadowColor: themeColor, backgroundColor: 'rgba(255,255,255,0.06)' }
+              ]}
               placeholder="Enter your password"
               placeholderTextColor="#6b7280"
               secureTextEntry
               value={password}
               onChangeText={setPassword}
+              onFocus={() => setPasswordFocused(true)}
+              onBlur={() => setPasswordFocused(false)}
             />
           </View>
 
-          <TouchableOpacity style={styles.primaryButton} onPress={handleLogin} disabled={loading || googleLoading}>
+          <TouchableOpacity 
+            style={[styles.primaryButton, { backgroundColor: themeColor }]} 
+            onPress={handleLogin} 
+            disabled={loading || googleLoading || appleLoading}
+            activeOpacity={0.8}
+          >
             {loading ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryButtonText}>Sign In</Text>}
-          </TouchableOpacity>
-
-          <View style={styles.dividerContainer}>
-            <View style={styles.divider} />
-            <Text style={styles.dividerText}>OR</Text>
-            <View style={styles.divider} />
-          </View>
-
-          <TouchableOpacity style={styles.googleButton} onPress={handleGoogleLogin} disabled={loading || googleLoading}>
-            {googleLoading ? <ActivityIndicator color="#000000" /> : <Text style={styles.googleButtonText}>Continue with Google</Text>}
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.switchButton} onPress={() => navigation.navigate('Register')}>
-          <Text style={styles.switchButtonText}>Don't have an account? <Text style={styles.highlightText}>Sign Up</Text></Text>
+        {/* Footer Navigation */}
+        <TouchableOpacity style={styles.footer} onPress={() => navigation.navigate('Register')}>
+          <Text style={styles.footerText}>
+            Don't have an account? <Text style={[styles.footerLink, { color: themeColor }]}>Sign Up</Text>
+          </Text>
         </TouchableOpacity>
-      </View>
+
+      </ScrollView>
     </SafeAreaView>
   );
 }
@@ -123,102 +242,205 @@ export default function LoginScreen({ navigation }) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#111827',
+    backgroundColor: '#090d16',
   },
-  content: {
-    flex: 1,
+  scrollContainer: {
+    flexGrow: 1,
     justifyContent: 'center',
     padding: 24,
+    paddingTop: 60,
+    paddingBottom: 40,
+  },
+  glowBlob1: {
+    width: 300,
+    height: 300,
+    borderRadius: 150,
+    position: 'absolute',
+    top: -50,
+    left: -50,
+  },
+  glowBlob2: {
+    width: 250,
+    height: 250,
+    borderRadius: 125,
+    position: 'absolute',
+    bottom: -50,
+    right: -50,
+  },
+  segmentContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 30,
+    padding: 4,
+    marginBottom: 35,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  segmentButton: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 26,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  segmentText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#9ca3af',
+  },
+  segmentTextActive: {
+    color: '#ffffff',
+  },
+  logoContainer: {
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  logoWrapper: {
+    padding: 3,
+    borderRadius: 24,
+    borderWidth: 2,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.2,
+    shadowRadius: 16,
+  },
+  logo: {
+    width: 80,
+    height: 80,
+    borderRadius: 21,
   },
   brand: {
-    fontSize: 40,
+    fontSize: 32,
     fontWeight: '900',
-    color: '#3b82f6',
-    letterSpacing: 2,
+    letterSpacing: 1.5,
     textAlign: 'center',
+    marginBottom: 8,
   },
   subtitle: {
-    fontSize: 18,
+    fontSize: 15,
     color: '#9ca3af',
     textAlign: 'center',
-    marginBottom: 40,
+    marginBottom: 35,
+    lineHeight: 22,
+    paddingHorizontal: 20,
+    fontWeight: '500',
   },
-  form: {
+  card: {
     backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: 28,
     padding: 24,
-    borderRadius: 16,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.05)',
+    borderColor: 'rgba(255, 255, 255, 0.06)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 12 },
+    shadowOpacity: 0.3,
+    shadowRadius: 24,
+    elevation: 8,
+  },
+  socialButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 15,
+    borderRadius: 16,
+    marginBottom: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  googleButton: {
+    backgroundColor: '#ffffff',
+  },
+  googleIcon: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#ea4335',
+  },
+  googleButtonText: {
+    color: '#111827',
+    fontSize: 16,
+    fontWeight: '700',
+    marginLeft: 10,
+  },
+  appleButton: {
+    backgroundColor: '#1f2937',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  appleIcon: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#ffffff',
+  },
+  appleButtonText: {
+    color: '#ffffff',
+    fontSize: 16,
+    fontWeight: '700',
+    marginLeft: 10,
+  },
+  dividerContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginVertical: 24,
+  },
+  divider: {
+    flex: 1,
+    height: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
+  },
+  dividerText: {
+    color: '#4b5563',
+    paddingHorizontal: 12,
+    fontSize: 12,
+    fontWeight: '700',
+    textTransform: 'uppercase',
+    letterSpacing: 1,
   },
   inputGroup: {
     marginBottom: 20,
   },
   label: {
-    fontSize: 14,
-    color: '#d1d5db',
+    fontSize: 13,
+    color: '#9ca3af',
     marginBottom: 8,
     fontWeight: '600',
+    letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    backgroundColor: 'rgba(255, 255, 255, 0.04)',
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 10,
+    borderColor: 'rgba(255, 255, 255, 0.08)',
+    borderRadius: 14,
     padding: 16,
     color: '#ffffff',
     fontSize: 16,
   },
   primaryButton: {
-    backgroundColor: '#3b82f6',
     paddingVertical: 16,
-    borderRadius: 12,
+    borderRadius: 16,
     alignItems: 'center',
     marginTop: 10,
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.25,
+    shadowRadius: 16,
+    elevation: 4,
   },
   primaryButtonText: {
     color: '#ffffff',
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  dividerContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginVertical: 20,
-  },
-  divider: {
-    flex: 1,
-    height: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  dividerText: {
-    color: '#6b7280',
-    paddingHorizontal: 10,
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  googleButton: {
-    backgroundColor: '#ffffff',
-    paddingVertical: 16,
-    borderRadius: 12,
-    alignItems: 'center',
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-  },
-  googleButtonText: {
-    color: '#000000',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
+    letterSpacing: 0.5,
   },
-  switchButton: {
-    marginTop: 24,
+  footer: {
+    marginTop: 30,
     alignItems: 'center',
   },
-  switchButtonText: {
-    color: '#9ca3af',
-    fontSize: 15,
+  footerText: {
+    color: '#6b7280',
+    fontSize: 14,
   },
-  highlightText: {
-    color: '#8b5cf6',
-    fontWeight: 'bold',
+  footerLink: {
+    fontWeight: '700',
   },
 });

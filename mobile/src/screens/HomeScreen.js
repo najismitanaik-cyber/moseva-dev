@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { StyleSheet, Text, View, ActivityIndicator, FlatList, TouchableOpacity, RefreshControl } from 'react-native';
 import axios from 'axios';
 
-const API_URL = 'https://moseva-backend-98662134377.us-central1.run.app/api/v1';
+import { API_URL } from '../config';
 
 export default function HomeScreen({ navigation }) {
   const [jobs, setJobs] = useState([]);

@@ -13,7 +13,7 @@ export default function ProtectedAdminRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (role !== 'admin' && role !== 'superadmin') {
+  if (role !== 'admin' && role !== 'superadmin' && role !== 'steward') {
     // Could show a Forbidden page, but redirect to dashboard for simplicity
     return <Navigate to="/dashboard" replace />;
   }

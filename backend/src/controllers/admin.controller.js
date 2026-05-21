@@ -257,8 +257,19 @@ exports.updateRemovalRequest = catchAsync(async (req, res) => {
   
   if (status === 'completed' && request.user) {
     // DPDP logic: Deactivate user and anonymize data
-    request.user.isActive = false;
-    await request.user.save();
+    const u = request.user;
+    u.isActive = false;
+    u.firstName = null;
+    u.lastName = null;
+    u.phone = null;
+    u.avatarUrl = null;
+    u.googleId = null;
+    u.username = `erased_user_${u.userId.replace(/-/g, '')}`;
+    u.email = `erased_${u.userId.replace(/-/g, '')}@moseva-erased.gov.in`;
+    u.passwordHash = 'erased_' + require('crypto').randomBytes(16).toString('hex');
+    u.bio = "This account's data has been erased in compliance with India's DPDP Act.";
+    await u.save();
+    
     request.completedAt = new Date();
   }
   
