@@ -50,7 +50,7 @@ exports.getJobs = catchAsync(async (req, res) => {
     ],
     limit,
     offset,
-    order: [['createdAt', 'DESC']]
+    order: [['created_at', 'DESC']]
   });
 
   res.json({

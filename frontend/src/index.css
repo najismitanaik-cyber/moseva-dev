@@ -1,43 +1,86 @@
 /* Premium UI CSS Design System - Moseva */
 
 :root {
-  /* HSL Muted Pantone Orange & Cream Color System */
-  --primary: 24 75% 52%; /* Pantone Warm Orange */
-  --primary-glow: rgba(227, 114, 34, 0.15);
-  --accent: 16 65% 45%;  /* Terracotta Accent */
-  --accent-glow: rgba(188, 74, 40, 0.15);
+  /* Default / Fallback Theme */
+  --primary: 221 83% 53%; /* Hex #2563EB */
+  --primary-glow: rgba(37, 99, 235, 0.08);
+  --accent: 189 94% 43%;  /* Hex #06B6D4 (Cyan Accent) */
+  --accent-glow: rgba(6, 182, 212, 0.08);
   
-  --bg-base: 30 15% 8%;  /* Premium Dark Charcoal/Warm Coffee */
-  --bg-surface: 30 12% 14%; /* Warm Coffee Surface */
-  --bg-glass: rgba(36, 32, 29, 0.75);
-  --border-glass: rgba(255, 253, 250, 0.08);
+  --bg-base: 210 40% 98.5%;   /* Soft slate #F8FAFC */
+  --bg-surface: 0 0% 100%;      /* White #FFFFFF */
+  --bg-glass: rgba(255, 255, 255, 0.85);
+  --border-glass: rgba(226, 232, 240, 0.8);
 
-  --text-primary: 36 30% 95%; /* Soft Warm Cream */
-  --text-secondary: 36 15% 75%; /* Warm Gray/Beige */
-  --text-muted: 36 10% 50%;
+  --text-primary: 222 47% 11%;   /* Deep slate #0F172A */
+  --text-secondary: 215 25% 27%; /* Slate #1E293B */
+  --text-muted: 215 16% 47%;     /* Grey #64748B */
 
-  --success: 142 50% 50%;
-  --warning: 38 85% 52%;
-  --error: 350 75% 55%;
+  --success: 142 76% 36%;
+  --warning: 25 95% 53%;         /* Hex #F97316 */
+  --error: 350 89% 60%;
 
-  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
-  --font-display: 'Outfit', sans-serif;
+  --font-sans: 'Poppins', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-display: 'Poppins', sans-serif;
 
-  --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-spring: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
-  --shadow-premium: 0 10px 30px -10px rgba(0, 0, 0, 0.6), 0 1px 1px rgba(255, 253, 250, 0.04) inset;
+  --transition-smooth: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-spring: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15);
+  --shadow-premium: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 2px 6px -1px rgba(15, 23, 42, 0.03);
+  --shadow-glow: 0 0 15px rgba(37, 99, 235, 0.05);
 }
 
-/* Light Mode Overrides - Soft Cream & Dark Cocoa */
-[data-theme="light"] {
-  --bg-base: 36 40% 95%; /* Soft Cream White */
-  --bg-surface: 0 0% 100%;
-  --bg-glass: rgba(255, 255, 255, 0.8);
-  --border-glass: rgba(24, 15, 8, 0.06);
-  --text-primary: 24 35% 15%; /* Dark Cocoa Brown */
-  --text-secondary: 24 15% 42%;
-  --text-muted: 24 10% 62%;
-  --shadow-premium: 0 10px 30px -10px rgba(24, 15, 8, 0.08);
+/* Patron / Customer Theme overrides (Vibrant Blue & Light Mode) */
+.role-patron,
+.role-guest {
+  --primary: 221 83% 53%; /* Hex #2563EB */
+  --primary-glow: rgba(37, 99, 235, 0.08);
+  --accent: 189 94% 43%;  /* Hex #06B6D4 (Cyan Accent) */
+  --accent-glow: rgba(6, 182, 212, 0.08);
+  
+  --bg-base: 210 40% 98.5%;   /* Soft slate #F8FAFC */
+  --bg-surface: 0 0% 100%;      /* White #FFFFFF */
+  --bg-glass: rgba(255, 255, 255, 0.85);
+  --border-glass: rgba(226, 232, 240, 0.8);
+
+  --text-primary: 222 47% 11%;   /* Deep slate #0F172A */
+  --text-secondary: 215 25% 27%; /* Slate #1E293B */
+  --text-muted: 215 16% 47%;     /* Grey #64748B */
+}
+
+/* Worker / Partner Theme overrides (Vivid Orange & Light Mode) */
+.role-service_partner {
+  --primary: 25 95% 53%; /* Hex #F97316 */
+  --primary-glow: rgba(249, 115, 22, 0.08);
+  --accent: 189 94% 43%;  /* Hex #06B6D4 */
+  --accent-glow: rgba(6, 182, 212, 0.08);
+
+  --bg-base: 33 100% 96%;     /* Soft orange background #FFF7ED */
+  --bg-surface: 0 0% 100%;      /* White #FFFFFF */
+  --bg-glass: rgba(255, 255, 255, 0.85);
+  --border-glass: rgba(255, 216, 168, 0.8); /* Soft orange borders */
+
+  --text-primary: 222 47% 11%;   /* Deep slate #0F172A */
+  --text-secondary: 215 25% 27%; /* Slate #1E293B */
+  --text-muted: 215 16% 47%;     /* Grey #64748B */
+}
+
+/* Admin / Backoffice Theme overrides (Premium Light Purple & White Theme) */
+.role-admin,
+.role-steward,
+.role-superadmin {
+  --primary: 262 83% 58%; /* Hex #7C3AED */
+  --primary-glow: rgba(124, 58, 237, 0.08);
+  --accent: 262 89% 65%;   /* Hex #8B5CF6 */
+  --accent-glow: rgba(139, 92, 246, 0.08);
+  
+  --bg-base: 250 100% 98%;    /* Soft purple background #F5F3FF */
+  --bg-surface: 0 0% 100%;      /* White cards #FFFFFF */
+  --bg-glass: rgba(255, 255, 255, 0.85);
+  --border-glass: rgba(233, 213, 255, 0.8); /* Soft purple borders */
+
+  --text-primary: 222 47% 11%;   /* Deep slate #0F172A */
+  --text-secondary: 215 25% 27%; /* Slate #1E293B */
+  --text-muted: 215 16% 47%;     /* Grey #64748B */
 }
 
 * {
@@ -255,4 +298,96 @@ a:hover {
   display: flex;
   align-items: center;
   gap: 1.5rem;
+}
+
+/* --- Senior UI/UX Touch Display & FHD Tablet Optimizations --- */
+
+/* 1. Global Touch Tap Target Enforcements (Minimum 48px tap targets) */
+button,
+.btn,
+.navbar-links a,
+.sidebar-link,
+.tab-button,
+.form-control,
+input[type="checkbox"],
+input[type="radio"],
+select,
+.quick-role-switch-badge,
+.header-search-desktop input {
+  min-height: 48px;
+  min-width: 48px;
+  box-sizing: border-box;
+}
+
+/* Specific button modifications for natural layouts */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.75rem 1.5rem;
+  font-size: 0.95rem;
+}
+
+/* Ensure touch targets have clear visual spacing so they are easy to isolate on tablets */
+button:active,
+.btn:active,
+.glass-card:active,
+.sidebar-link:active {
+  transform: scale(0.97);
+  transition: transform 0.1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+
+/* Comfortable active state glow for inputs and buttons on touch */
+input:focus,
+button:focus,
+.btn:focus {
+  outline: 2px solid hsla(var(--primary), 0.5);
+  outline-offset: 2px;
+}
+
+/* 2. FHD / Landscape Tablet Viewport Layout Refinements (~1080px to 1200px) */
+@media (max-width: 1200px) {
+  /* Relax layout grids to avoid squeeze overlap */
+  .app-container {
+    padding: 0 1rem;
+  }
+  
+  .glass-card {
+    padding: 1.5rem;
+  }
+
+  h1 { font-size: 2.2rem; }
+  h2 { font-size: 1.65rem; }
+  h3 { font-size: 1.25rem; }
+
+  /* Ensure dashboard sidebar navigation labels flow correctly and stay legible */
+  .sidebar-collapsed {
+    width: 80px;
+  }
+
+  /* Make lists scroll nicely on touch drag */
+  .touch-scroller {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+  }
+}
+
+/* Extra premium touch-active hover overrides */
+@media (hover: none) {
+  /* Remove hover translations that can feel 'stuck' on touch displays */
+  .glass-card:hover {
+    transform: none;
+    box-shadow: var(--shadow-premium);
+  }
+  
+  .btn-primary:hover {
+    transform: none;
+    box-shadow: 0 4px 15px hsla(var(--primary), 0.3);
+  }
+  
+  /* Tap confirmation overlay flashes */
+  .glass-card:active {
+    background: hsla(var(--primary), 0.05);
+  }
 }

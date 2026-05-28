@@ -1,0 +1,269 @@
+--- PAGE 1 ---
+ 
+Report Date 1 
+ 
+           
+   
+   
+ 
+ 
+ BUSINESS REQUIREMENTS DOCUMENT (BRD) 
+MoSeva – Community Service 
+ 
+Document Control 
+Version      Date        Prepared By       Status 
+1.0 14/05/2026        Najismita Naik        Draft for Approval 
+ 
+Approval Sign-Off 
+Role              Name              Signature                        Date 
+Guidance 1     
+Guidance 2    
+
+
+--- PAGE 2 ---
+ 
+Report Date 2 
+Role              Name              Signature                        Date 
+Project Head    
+ 
+Distribution List 
+ Project Stakeholders 
+ Development Team 
+ Mentors & Review Committee 
+ Project Documentation Team 
+ 
+1. Introduction 
+MoSeva is a web-based community service platform designed to 
+connect users with verified service professionals for various household 
+and personal assistance services. The platform focuses on improving 
+service accessibility, convenience, trust, and structured employment 
+opportunities through a centralized digital ecosystem. 
+ 
+2. Purpose 
+In today’s fast-paced environment, individuals and families often face 
+challenges managing household and personal responsibilities 
+alongside professional and academic commitments. 
+MoSeva provides a secure and user-friendly platform that enables 
+users to discover, book, and manage trusted service professionals 
+through a single integrated solution. 
+ 
+3. Project Overview 
+
+--- PAGE 3 ---
+ 
+Report Date 3 
+MoSeva is developed as a centralized service marketplace where 
+customers can access multiple household services such as cleaning, 
+cooking, childcare, elderly care, tutoring, laundry, and driving 
+assistance. 
+The platform supports: 
+ Customer service booking 
+ Worker onboarding 
+ Booking status tracking and notifications 
+ Ratings and reviews 
+ Administrative monitoring 
+ 
+4. Objectives 
+ Provide reliable household services 
+ Enable employment opportunities for workers 
+ Ensure trust through verification and ratings 
+ Simplify booking and service management 
+ Deliver a scalable and user-friendly platform 
+ 
+5. Business Overview 
+The household service industry is largely unorganized and dependent 
+on manual hiring methods. This creates challenges in trust, 
+accessibility, and operational efficiency for both customers and 
+workers. 
+MoSeva aims to digitize and streamline this ecosystem through 
+technology-driven service management. 
+ 
+
+--- PAGE 4 ---
+ 
+Report Date 4 
+ 
+6. Business Need 
+There is an increasing demand for trusted household service 
+professionals due to busy lifestyles, urbanization, and time constraints. 
+A centralized platform is required to: 
+ Connect users with verified workers 
+ Simplify service discovery 
+ Improve workforce visibility 
+ Create structured employment opportunities 
+ 
+7. Problem Statement 
+Customer Challenges 
+ Difficulty finding verified workers 
+ Time-consuming hiring process 
+ Lack of transparency and trust 
+Worker Challenges 
+ Limited job opportunities 
+ Lack of digital visibility 
+ Unstructured employment system 
+ 
+8. Proposed Solution 
+MoSeva provides: 
+ Verified worker onboarding 
+ Multi-category service platform 
+
+--- PAGE 5 ---
+ 
+Report Date 5 
+ Booking status tracking and notifications 
+ Ratings and review system 
+ Booking and scheduling management 
+ Customer support and complaint management 
+ Admin monitoring and governance 
+ 
+ 
+9. Stakeholders 
+Stakeholder Responsibility 
+Customer Book and review services 
+Worker Provide requested services 
+Admin Monitor and manage platform operations 
+ 
+10. Project Scope 
+In Scope 
+ User Registration & Login 
+ Role-Based Access Control (RBAC) 
+ Service Listing & Browsing 
+ Work Category Management 
+ Booking & Scheduling 
+ Ratings & Reviews 
+ Notifications & Alerts 
+ Booking Status Tracking & Notifications 
+ Complaint & Customer Support Management 
+
+--- PAGE 6 ---
+ 
+Report Date 6 
+ Admin Dashboard 
+ 
+Out of Scope 
+ Advanced AI automation 
+ Full payment gateway integration (Phase 1) 
+ 
+ 
+ 
+ 
+11. Target Users 
+General Users 
+Individuals and families seeking household and personal services. 
+Service Providers 
+Workers providing services such as: 
+ Cleaning 
+ Cooking 
+ Babysitting 
+ Elderly Care 
+ Laundry Services 
+ Driving Assistance 
+ Tutoring 
+ Domestic Support 
+Administrators 
+
+--- PAGE 7 ---
+ 
+Report Date 7 
+Personnel responsible for monitoring, verification, and platform 
+management. 
+ 
+12. Functional Requirements 
+ID Requirement 
+FR-01 OTP-based user authentication 
+FR-02 Role-Based Access Control (RBAC) 
+FR-03 Service category browsing and search 
+FR-04 Multi work-category management 
+FR-05 Booking and scheduling workflow 
+FR-06 Notifications and alerts 
+FR-07 Ratings and reviews 
+FR-08 Booking status tracking and notifications 
+FR-09 Admin dashboard and management 
+FR-10 Secure session and access management 
+FR-11 Complaint submission and customer support management 
+ 
+13. Non-Functional Requirements 
+Category Requirement 
+Performance Fast response time under 3 seconds 
+Security Secure authentication and data protection 
+Scalability Support future growth 
+
+--- PAGE 8 ---
+ 
+Report Date 8 
+Category Requirement 
+Availability 24/7 platform accessibility 
+Usability Simple and mobile-friendly interface 
+Reliability Consistent service updates and reliable data handling 
+Compliance 
+Compliance with DPDP (Digital Personal Data 
+Protection) guidelines for secure handling of user 
+information 
+ 
+ 
+ 
+ 
+14. Role-Based Access Control (RBAC) 
+Feature Customer    Worker    Admin 
+Register/Login     ✔      ✔         ✔ 
+Book Service     ✔      ✖         ✖ 
+Accept Jobs     ✖      ✔         ✖ 
+Ratings & Reviews      ✔   View Only     Monitor 
+User Management      ✖       ✖          ✔ 
+Reports & Monitoring      ✔        ✔           ✔ 
+ 
+ 
+15. Work Categories 
+ Cleaning Services 
+
+--- PAGE 9 ---
+ 
+Report Date 9 
+ Cooking Services 
+ Babysitting & Childcare 
+ Elderly Care 
+ Laundry & Washing 
+ Driving Assistance 
+ Tutoring Services 
+ Home Maintenance 
+ Domestic Support Services 
+ 
+ 
+16. Success Criteria 
+KPI Target 
+User Registration Growth 40% increase during initial phase 
+Successful Booking Rate 85% booking completion rate 
+Customer Satisfaction Average rating above 4.5/5 
+Worker Engagement 35% increase in active workers 
+Repeat Booking Rate 60% repeat customer bookings 
+Complaint Resolution 90% complaints resolved within 24 hours 
+Worker Verification Rate 95% verified worker profiles 
+ 
+17. Future Enhancements 
+ AI-based service recommendations 
+ Mobile application 
+
+--- PAGE 10 ---
+ 
+Report Date 10 
+ Digital payment integration 
+ Advanced analytics dashboard 
+ Voice-assisted booking support 
+ 
+18. Conclusion 
+MoSeva provides a reliable, scalable, and user-centric digital platform 
+that bridges the gap between service demand and workforce 
+availability while creating structured employment opportunities through 
+a secure and centralized service ecosystem. 
+ 
+ 
+19. Approval Statement 
+This Business Requirements Document (BRD) is submitted for 
+stakeholder review and approval for project development. 
+Role           Name 
+Guidance 1         Omkar Sahu 
+Guidance 2         Soraj Kumar Tripathy 
+Project Head        Anil Patra – IT Department, UAIL 
+ 
+  
+ 

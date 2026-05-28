@@ -38,8 +38,15 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    // Check if error is 401 and not already retried
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Prevent recursive refresh loops by ignoring auth routes themselves
+    const isAuthRequest = originalRequest.url && (
+      originalRequest.url.includes('/auth/refresh') ||
+      originalRequest.url.includes('/auth/login') ||
+      originalRequest.url.includes('/auth/register')
+    );
+
+    // Check if error is 401 and not already retried and not an auth request
+    if (error.response?.status === 401 && !originalRequest._retry && !isAuthRequest) {
       originalRequest._retry = true;
 
       try {
@@ -62,7 +69,10 @@ api.interceptors.response.use(
         originalRequest.headers.Authorization = `Bearer ${accessToken}`;
         return api(originalRequest);
       } catch (refreshError) {
-        // If refresh fails, log out the user
+        // If refresh fails, silently clear credentials and logout user without crashing
+        localStorage.removeItem('accessToken');
+        sessionStorage.clear();
+        
         if (store) {
           store.dispatch({ type: 'auth/logout' });
         }

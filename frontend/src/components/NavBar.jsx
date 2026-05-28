@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useSelector, useDispatch } from 'react-redux';
 import { logoutUser } from '../store/slices/authSlice';
 import { markNotificationAsRead, markAllNotificationsAsRead } from '../store/slices/notificationSlice';
 
 export default function NavBar() {
+  const location = useLocation();
+  const isDashboardShell = ['/dashboard', '/admin', '/chat', '/bookings', '/booking-confirmation'].includes(location.pathname);
+
   const { isAuthenticated, user } = useSelector((state) => state.auth);
   const { notifications } = useSelector((state) => state.notifications);
   const { conversations } = useSelector((state) => state.chat);
@@ -17,6 +20,10 @@ export default function NavBar() {
     dispatch(logoutUser());
     navigate('/login');
   };
+
+  if (isDashboardShell) {
+    return null;
+  }
 
   const handleMarkAsRead = (id) => {
     dispatch(markNotificationAsRead(id));
@@ -37,10 +44,37 @@ export default function NavBar() {
   }, 0);
 
   return (
-    <nav className="navbar animate-fade-in" style={{ position: 'relative' }}>
-      <Link to="/" className="navbar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <img src="/logo.png" alt="logo" style={{ width: '32px', height: '32px', borderRadius: '4px' }} />
-        <span>MOSEVA</span>
+    <nav className="navbar animate-fade-in" style={{
+      position: 'sticky',
+      top: 0,
+      background: 'rgba(255, 255, 255, 0.85)',
+      backdropFilter: 'blur(16px)',
+      WebkitBackdropFilter: 'blur(16px)',
+      borderBottom: '1px solid var(--border-glass)',
+      padding: '1rem 2rem',
+      margin: '0 -1.5rem 1.5rem -1.5rem',
+      zIndex: 1000,
+      display: 'flex',
+      justifyContent: 'space-between',
+      alignItems: 'center'
+    }}>
+      <Link to="/" className="navbar-logo" style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', textDecoration: 'none' }}>
+        <img 
+          src="/logo.png" 
+          alt="logo" 
+          style={{ width: '38px', height: '38px', borderRadius: '8px', objectFit: 'contain' }} 
+        />
+        <span style={{ 
+          fontFamily: "'Poppins', sans-serif", 
+          fontWeight: 800, 
+          fontSize: '1.45rem', 
+          letterSpacing: '-0.03em',
+          display: 'flex',
+          gap: '1px'
+        }}>
+          <span style={{ color: '#2563EB' }}>Mo</span>
+          <span style={{ color: '#F97316' }}>Seva</span>
+        </span>
       </Link>
       <div className="navbar-links">
         <Link to="/marketplace">Explore Jobs</Link>

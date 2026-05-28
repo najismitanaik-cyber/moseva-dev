@@ -24,7 +24,7 @@ exports.getBookings = catchAsync(async (req, res) => {
       { model: User, as: 'patron', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] },
       { model: User, as: 'servicePartner', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] }
     ],
-    order: [['createdAt', 'DESC']]
+    order: [['created_at', 'DESC']]
   });
 
   res.json({ success: true, data: bookings });
@@ -56,13 +56,14 @@ exports.getBookingById = catchAsync(async (req, res) => {
   res.json({ success: true, data: booking });
 });
 
-// Service Partner only: Apply for an approved job
+// Service Partner only: Apply for an approved job OR Patron: Assign direct booking
 exports.createBooking = catchAsync(async (req, res) => {
-  if (req.user.role !== 'service_partner') {
-    throw new ApiError(403, 'FORBIDDEN_ROLE', 'Only Service Partners can apply for jobs');
-  }
+  const { jobId, proposalText, proposedPrice, proposedTimeline, servicePartnerId } = req.body;
+  const isPatron = req.user.role === 'patron';
 
-  const { jobId, proposalText, proposedPrice, proposedTimeline } = req.body;
+  if (!isPatron && req.user.role !== 'service_partner') {
+    throw new ApiError(403, 'FORBIDDEN_ROLE', 'Only Patrons or Service Partners can create bookings');
+  }
 
   // Validate job post
   const job = await Job.findByPk(jobId);
@@ -70,33 +71,50 @@ exports.createBooking = catchAsync(async (req, res) => {
     throw new ApiError(404, 'JOB_NOT_FOUND', 'Job post not found');
   }
 
-  if (job.status !== 'approved') {
+  // Allow direct bookings to bypass approved requirement since the patron makes it themselves
+  if (job.status !== 'approved' && job.status !== 'pending') {
     throw new ApiError(400, 'JOB_NOT_APPROVED', 'This job post is not open for applications');
   }
 
-  // Check if partner already applied
+  // If job is pending and patron is directly hiring, auto-approve it
+  if (job.status === 'pending' && isPatron) {
+    await job.update({ status: 'approved' });
+  }
+
+  const partnerId = isPatron ? servicePartnerId : req.user.userId;
+  if (!partnerId) {
+    throw new ApiError(400, 'PARTNER_REQUIRED', 'Service partner ID is required');
+  }
+
+  // Check if partner already applied/assigned
   const existingApplication = await Booking.findOne({
     where: {
       jobId,
-      servicePartnerId: req.user.userId,
+      servicePartnerId: partnerId,
       status: { [Op.ne]: 'rejected' }
     }
   });
 
   if (existingApplication) {
-    throw new ApiError(400, 'APPLICATION_EXISTS', 'You already have an active application for this job');
+    throw new ApiError(400, 'APPLICATION_EXISTS', 'An active booking application already exists for this job');
   }
 
   // Create the booking application
   const booking = await Booking.create({
     jobId,
-    servicePartnerId: req.user.userId,
+    servicePartnerId: partnerId,
     patronId: job.patronId,
     proposalText,
     proposedPrice,
     proposedTimeline,
-    status: 'pending'
+    status: isPatron ? 'accepted' : 'pending',
+    startDate: isPatron ? new Date() : null
   });
+
+  // If patron directly accepted/assigned, mark job in_progress
+  if (isPatron) {
+    await Job.update({ status: 'in_progress' }, { where: { jobId } });
+  }
 
   res.status(201).json({ success: true, data: booking });
 });
@@ -203,8 +221,9 @@ exports.cancelBooking = catchAsync(async (req, res) => {
     throw new ApiError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
   }
 
-  // Only patron or service partner can cancel
-  if (booking.patronId !== req.user.userId && booking.servicePartnerId !== req.user.userId) {
+  // Only patron, service partner, or administration can cancel
+  const isAdmin = ['admin', 'superadmin', 'steward'].includes(req.user.role);
+  if (!isAdmin && booking.patronId !== req.user.userId && booking.servicePartnerId !== req.user.userId) {
     throw new ApiError(403, 'FORBIDDEN', 'Access denied to cancel this booking');
   }
 

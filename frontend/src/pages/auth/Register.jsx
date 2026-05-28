@@ -1,0 +1,277 @@
+import React, { useState, useEffect } from 'react';
+import { useDispatch, useSelector } from 'react-redux';
+import { useNavigate, Link } from 'react-router-dom';
+import { registerUser } from '../../store/slices/authSlice';
+
+export default function Register() {
+  const [role, setRole] = useState('patron'); // patron (Customer), service_partner (Worker)
+  const [usernameInput, setUsernameInput] = useState('');
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [firstNameInput, setFirstNameInput] = useState('');
+  const [lastNameInput, setLastNameInput] = useState('');
+  
+  const dispatch = useDispatch();
+  const navigate = useNavigate();
+  
+  const { loading, error, isAuthenticated } = useSelector((state) => state.auth);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
+
+  const handleFormRegister = (e) => {
+    e.preventDefault();
+    if (!usernameInput || !emailInput || !passwordInput || !firstNameInput) return;
+    dispatch(registerUser({
+      username: usernameInput,
+      email: emailInput,
+      phone: phoneInput,
+      password: passwordInput,
+      role: role,
+      firstName: firstNameInput,
+      lastName: lastNameInput
+    }));
+  };
+
+  return (
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'center',
+      alignItems: 'center',
+      flex: 1,
+      padding: '3rem 1.5rem',
+      minHeight: '85vh',
+      background: role === 'patron' ? 
+        'radial-gradient(circle at 10% 20%, rgba(37, 99, 235, 0.05) 0%, transparent 40%)' : 
+        'radial-gradient(circle at 10% 20%, rgba(255, 107, 0, 0.05) 0%, transparent 40%)',
+      position: 'relative',
+      fontFamily: 'var(--font-sans)',
+      transition: 'background 0.5s ease'
+    }}>
+      
+      {/* Container Card */}
+      <div style={{
+        maxWidth: '460px',
+        width: '100%',
+        background: '#ffffff',
+        border: '1px solid #E2E8F0',
+        borderRadius: '24px',
+        padding: '2.5rem',
+        boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.03), 0 8px 16px -6px rgba(0, 0, 0, 0.02)',
+        zIndex: 1
+      }}>
+        
+        {/* Brand Header */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', marginBottom: '1.5rem' }}>
+          <img src="/logo.png" alt="MoSeva Logo" style={{ width: '38px', height: '38px', borderRadius: '8px' }} />
+          <span style={{ fontSize: '1.6rem', fontWeight: '800', fontFamily: 'var(--font-display)', color: '#0F172A', letterSpacing: '-0.02em' }}>
+            MoSeva
+          </span>
+        </div>
+
+        {/* Text Headers */}
+        <h2 style={{ 
+          fontSize: '1.6rem', 
+          fontWeight: '700', 
+          color: '#0F172A', 
+          textAlign: 'center',
+          marginBottom: '0.25rem',
+          fontFamily: 'var(--font-display)'
+        }}>
+          Create Account
+        </h2>
+        <p style={{ 
+          fontSize: '0.85rem', 
+          color: '#64748B', 
+          textAlign: 'center', 
+          marginBottom: '1.75rem' 
+        }}>
+          Sign up to access smart on-demand gigs
+        </p>
+
+        {/* Role Quick Selection Switch */}
+        <div style={{ 
+          display: 'flex', 
+          background: '#F1F5F9', 
+          padding: '4px', 
+          borderRadius: '12px', 
+          marginBottom: '1.75rem',
+          border: '1px solid #E2E8F0'
+        }}>
+          <button 
+            type="button" 
+            style={{ 
+              flex: 1, 
+              padding: '8px 4px', 
+              borderRadius: '8px', 
+              border: 'none', 
+              cursor: 'pointer', 
+              fontSize: '0.8rem',
+              fontWeight: '600',
+              background: role === 'patron' ? '#2563EB' : 'transparent',
+              color: role === 'patron' ? '#ffffff' : '#475569',
+              transition: 'all 0.2s ease'
+            }}
+            onClick={() => setRole('patron')}
+          >
+            Customer Profile
+          </button>
+          <button 
+            type="button" 
+            style={{ 
+              flex: 1, 
+              padding: '8px 4px', 
+              borderRadius: '8px', 
+              border: 'none', 
+              cursor: 'pointer', 
+              fontSize: '0.8rem',
+              fontWeight: '600',
+              background: role === 'service_partner' ? '#FF6B00' : 'transparent',
+              color: role === 'service_partner' ? '#ffffff' : '#475569',
+              transition: 'all 0.2s ease'
+            }}
+            onClick={() => setRole('service_partner')}
+          >
+            Worker Profile
+          </button>
+        </div>
+
+        {error && (
+          <div style={{
+            background: '#FEE2E2',
+            color: '#991B1B',
+            padding: '0.75rem 1rem',
+            borderRadius: '10px',
+            fontSize: '0.8rem',
+            fontWeight: '600',
+            marginBottom: '1.25rem',
+            textAlign: 'center',
+            border: '1px solid #FCA5A5'
+          }}>
+            {error}
+          </div>
+        )}
+
+        {/* Email Form Signup */}
+        <form onSubmit={handleFormRegister}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', marginBottom: '1.5rem' }}>
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <div style={{ flex: 1 }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>First Name</label>
+                <input 
+                  type="text" 
+                  placeholder="John" 
+                  value={firstNameInput}
+                  onChange={(e) => setFirstNameInput(e.target.value)}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                  required
+                />
+              </div>
+              <div style={{ flex: 1 }}>
+                <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Last Name</label>
+                <input 
+                  type="text" 
+                  placeholder="Doe" 
+                  value={lastNameInput}
+                  onChange={(e) => setLastNameInput(e.target.value)}
+                  style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                />
+              </div>
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Username</label>
+              <input 
+                type="text" 
+                placeholder="johndoe123" 
+                value={usernameInput}
+                onChange={(e) => setUsernameInput(e.target.value)}
+                style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                required
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Email Address</label>
+              <input 
+                type="email" 
+                placeholder="johndoe@gmail.com" 
+                value={emailInput}
+                onChange={(e) => setEmailInput(e.target.value)}
+                style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                required
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Phone Number</label>
+              <input 
+                type="text" 
+                placeholder="9876543210" 
+                value={phoneInput}
+                onChange={(e) => setPhoneInput(e.target.value)}
+                style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Password</label>
+              <input 
+                type="password" 
+                placeholder="••••••••" 
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                required
+              />
+            </div>
+          </div>
+
+          <button 
+            type="submit"
+            style={{ 
+              width: '100%', 
+              background: role === 'patron' ? '#2563EB' : '#FF6B00', 
+              color: '#ffffff', 
+              border: 'none',
+              borderRadius: '12px',
+              padding: '0.8rem 1rem',
+              fontSize: '0.95rem',
+              fontWeight: '700',
+              cursor: 'pointer',
+              boxShadow: '0 4px 12px rgba(0,0,0,0.05)',
+              transition: 'all 0.2s ease',
+              marginBottom: '1rem',
+              minHeight: '48px'
+            }}
+            disabled={loading}
+          >
+            {loading ? 'Creating Account...' : 'Continue with Email'}
+          </button>
+        </form>
+
+        {/* Redirect */}
+        <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem' }}>
+          <span style={{ color: '#64748B' }}>Already have an account? </span>
+          <Link 
+            to="/login" 
+            style={{ 
+              fontWeight: '700', 
+              color: role === 'patron' ? '#2563EB' : '#FF6B00',
+              textDecoration: 'none'
+            }}
+          >
+            Sign In
+          </Link>
+        </div>
+
+      </div>
+
+    </div>
+  );
+}

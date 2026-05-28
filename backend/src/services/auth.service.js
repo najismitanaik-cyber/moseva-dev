@@ -8,6 +8,8 @@ const ApiError = require('../utils/ApiError');
 const emailService = require('./email.service'); // placeholder, can be a noop for now
 
 class AuthService {
+  constructor() {}
+
   // Helper to generate access token
   generateAccessToken(user) {
     return jwt.sign(
@@ -16,6 +18,7 @@ class AuthService {
       { expiresIn: process.env.ACCESS_TOKEN_EXPIRES_IN || '15m' }
     );
   }
+
 
   // Helper to generate raw refresh token
   generateRefreshToken() {
@@ -44,10 +47,18 @@ class AuthService {
     return { user, ...tokens };
   }
 
-  async login(email, password) {
-    const user = await User.findOne({ where: { email } });
+  async login(identifier, password) {
+    const { Op } = require('sequelize');
+    const user = await User.findOne({
+      where: {
+        [Op.or]: [
+          { email: identifier },
+          { phone: identifier }
+        ]
+      }
+    });
     if (!user || !(await user.comparePassword(password))) {
-      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email or password');
+      throw new ApiError(401, 'INVALID_CREDENTIALS', 'Invalid email, phone, or password');
     }
     if (!user.isActive) {
       throw new ApiError(403, 'USER_INACTIVE', 'Account is deactivated');
@@ -55,6 +66,7 @@ class AuthService {
     const tokens = await this.generateTokens(user);
     return { user, ...tokens };
   }
+
 
   async googleLogin(idToken, role = 'patron') {
     const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);

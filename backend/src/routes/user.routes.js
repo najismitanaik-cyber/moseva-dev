@@ -12,6 +12,7 @@ const router = express.Router();
 router.use(authenticate);
 
 router.get('/me', userController.getMe);
+router.get('/', userController.getUsers);
 router.put('/me', validate(userValidator.updateMe), userController.updateMe);
 router.post('/me/avatar', upload.single('avatar'), userController.uploadAvatar);
 

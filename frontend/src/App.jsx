@@ -1,22 +1,56 @@
-import React, { useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
-import ProtectedAdminRoute from './components/ProtectedAdminRoute';
-import AdminDashboard from './pages/AdminDashboard';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchProfile } from './store/slices/authSlice';
 import { fetchNotifications } from './store/slices/notificationSlice';
 
-// Components
+// Components & Route Protectors
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
+import ProtectedAdminRoute from './components/ProtectedAdminRoute';
 
-// Pages
-import Login from './pages/Login';
-import Register from './pages/Register';
+// Layout Wrappers
+import CustomerLayout from './layouts/CustomerLayout';
+import WorkerLayout from './layouts/WorkerLayout';
+import AdminLayout from './layouts/AdminLayout';
+
+// Shared Pages
+import Welcome from './pages/auth/Welcome';
+import RoleSelection from './pages/auth/RoleSelection';
+import Login from './pages/auth/Login';
+import Register from './pages/auth/Register';
 import Marketplace from './pages/Marketplace';
 import JobDetails from './pages/JobDetails';
 import Dashboard from './pages/Dashboard';
 import Chat from './pages/Chat';
+import BookingConfirmation from './pages/BookingConfirmation';
+
+// Customer Pages
+import CustomerHome from './pages/customer/Home';
+import CustomerBookings from './pages/customer/Bookings';
+import CustomerNotifications from './pages/customer/Notifications';
+import CustomerSupport from './pages/customer/Support';
+import CustomerProfile from './pages/customer/Profile';
+import CustomerServiceDetails from './pages/customer/ServiceDetails';
+import CustomerBookingSchedule from './pages/customer/BookingSchedule';
+import CustomerLiveTracking from './pages/customer/LiveTracking';
+import CustomerRatingsReviews from './pages/customer/RatingsReviews';
+
+// Worker Pages
+import WorkerDashboard from './pages/worker/Dashboard';
+import WorkerGigs from './pages/worker/Gigs';
+import WorkerEarnings from './pages/worker/Earnings';
+import WorkerAlerts from './pages/worker/Alerts';
+import WorkerProfile from './pages/worker/Profile';
+
+// Admin Pages
+import AdminHome from './pages/admin/Dashboard';
+import AdminUsers from './pages/admin/Users';
+import AdminWorkers from './pages/admin/Workers';
+import AdminBookings from './pages/admin/Bookings';
+import AdminReports from './pages/admin/Reports';
+import AdminComplaints from './pages/admin/Complaints';
+import AdminSettings from './pages/admin/Settings';
 
 // Premium landing page component
 function Home() {
@@ -88,7 +122,16 @@ function Home() {
 
 function App() {
   const dispatch = useDispatch();
-  const { isAuthenticated } = useSelector((state) => state.auth);
+  const { isAuthenticated, user } = useSelector((state) => state.auth);
+  const [showSplash, setShowSplash] = useState(true);
+
+  // Auto-resolve splash screen in 2.2 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowSplash(false);
+    }, 2200);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Load user profile & notification center on startup if authenticated
   useEffect(() => {
@@ -98,13 +141,132 @@ function App() {
     }
   }, [isAuthenticated, dispatch]);
 
+  if (showSplash) {
+    return (
+      <div style={{
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'center',
+        alignItems: 'center',
+        minHeight: '100vh',
+        backgroundColor: '#F8FAFC',
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        zIndex: 99999,
+        background: 'radial-gradient(circle at center, #FFFFFF 0%, #F1F5F9 100%)',
+        animation: 'fadeInSplash 0.5s ease-out forwards'
+      }}>
+        {/* Floating glow and centered logo */}
+        <div style={{
+          position: 'relative',
+          marginBottom: '1.75rem',
+          animation: 'floatGlow 2.5s infinite ease-in-out'
+        }}>
+          <div style={{
+            position: 'absolute',
+            top: '-6px', left: '-6px', right: '-6px', bottom: '-6px',
+            borderRadius: '28px',
+            background: 'linear-gradient(135deg, #2563EB, #06B6D4, #F97316)',
+            filter: 'blur(15px)',
+            opacity: 0.65,
+            zIndex: 0,
+            transform: 'scale(1.08)'
+          }} />
+          <img 
+            src="/logo.png" 
+            alt="MoSeva Logo" 
+            style={{
+              width: '110px',
+              height: '110px',
+              borderRadius: '24px',
+              display: 'block',
+              position: 'relative',
+              zIndex: 1,
+              border: '2px solid rgba(255,255,255,0.8)',
+              objectFit: 'contain',
+              background: 'transparent'
+            }}
+          />
+        </div>
+        
+        {/* Poppins bold brand title */}
+        <h1 style={{
+          fontSize: '2.8rem',
+          fontFamily: "'Poppins', sans-serif",
+          fontWeight: 900,
+          letterSpacing: '-0.03em',
+          margin: 0,
+          display: 'flex',
+          gap: '2px',
+          marginBottom: '0.25rem'
+        }}>
+          <span style={{ color: '#2563EB' }}>Mo</span>
+          <span style={{ color: '#F97316' }}>Seva</span>
+        </h1>
+        <p style={{
+          color: '#64748B',
+          fontSize: '0.85rem',
+          fontWeight: '700',
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          margin: '0 0 2.5rem 0',
+          fontFamily: "'Poppins', sans-serif"
+        }}>
+          Smart Household Services
+        </p>
+
+        {/* Dynamic Loading Bar */}
+        <div style={{
+          width: '180px',
+          height: '4px',
+          background: '#E2E8F0',
+          borderRadius: '2px',
+          overflow: 'hidden',
+          position: 'relative'
+        }}>
+          <div style={{
+            position: 'absolute',
+            left: 0,
+            top: 0,
+            height: '100%',
+            background: 'linear-gradient(90deg, #2563EB, #06B6D4, #F97316)',
+            borderRadius: '2px',
+            animation: 'loadProgress 2.2s linear forwards'
+          }} />
+        </div>
+        
+        <style>{`
+          @keyframes fadeInSplash {
+            0% { opacity: 0; }
+            100% { opacity: 1; }
+          }
+          @keyframes floatGlow {
+            0% { transform: translateY(0px) scale(0.98); }
+            50% { transform: translateY(-8px) scale(1.02); }
+            100% { transform: translateY(0px) scale(0.98); }
+          }
+          @keyframes loadProgress {
+            0% { width: 0%; }
+            100% { width: 100%; }
+          }
+        `}</style>
+      </div>
+    );
+  }
+
   return (
     <Router>
-      <div className="app-container">
+      <div className={`app-container role-${user?.role || 'guest'}`}>
         <NavBar />
         
         <Routes>
-          <Route path="/" element={<Home />} />
+          <Route path="/" element={<Welcome />} />
+          <Route path="/welcome" element={<Welcome />} />
+          <Route path="/select-role" element={<RoleSelection />} />
+          <Route path="/landing" element={<Home />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/marketplace" element={<Marketplace />} />
@@ -119,6 +281,39 @@ function App() {
             } 
           />
           
+          {/* Customer Multi-page Protected Routes */}
+          <Route path="/customer" element={<ProtectedRoute><CustomerLayout /></ProtectedRoute>}>
+            <Route path="home" element={<CustomerHome />} />
+            <Route path="bookings" element={<CustomerBookings />} />
+            <Route path="notifications" element={<CustomerNotifications />} />
+            <Route path="support" element={<CustomerSupport />} />
+            <Route path="profile" element={<CustomerProfile />} />
+            <Route path="service-details" element={<CustomerServiceDetails />} />
+            <Route path="booking-schedule" element={<CustomerBookingSchedule />} />
+            <Route path="live-tracking" element={<CustomerLiveTracking />} />
+            <Route path="reviews" element={<CustomerRatingsReviews />} />
+          </Route>
+
+          {/* Worker Multi-page Protected Routes */}
+          <Route path="/worker" element={<ProtectedRoute><WorkerLayout /></ProtectedRoute>}>
+            <Route path="dashboard" element={<WorkerDashboard />} />
+            <Route path="gigs" element={<WorkerGigs />} />
+            <Route path="earnings" element={<WorkerEarnings />} />
+            <Route path="alerts" element={<WorkerAlerts />} />
+            <Route path="profile" element={<WorkerProfile />} />
+          </Route>
+
+          {/* Admin Multi-page Protected Routes */}
+          <Route path="/admin" element={<ProtectedAdminRoute><AdminLayout /></ProtectedAdminRoute>}>
+            <Route path="dashboard" element={<AdminHome />} />
+            <Route path="users" element={<AdminUsers />} />
+            <Route path="workers" element={<AdminWorkers />} />
+            <Route path="bookings" element={<AdminBookings />} />
+            <Route path="reports" element={<AdminReports />} />
+            <Route path="complaints" element={<AdminComplaints />} />
+            <Route path="settings" element={<AdminSettings />} />
+          </Route>
+
           <Route 
             path="/chat" 
             element={
@@ -127,15 +322,17 @@ function App() {
               </ProtectedRoute>
             } 
           />
-                    <Route
-              path="/admin"
-              element={
-                <ProtectedAdminRoute>
-                  <AdminDashboard />
-                </ProtectedAdminRoute>
-              }
-            />
-          </Routes>
+          
+          <Route 
+            path="/booking-confirmation" 
+            element={
+              <ProtectedRoute>
+                <BookingConfirmation />
+              </ProtectedRoute>
+            } 
+          />
+        </Routes>
+
       </div>
     </Router>
   );

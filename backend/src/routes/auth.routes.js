@@ -14,3 +14,4 @@ router.post('/refresh', validate(authValidator.refresh), authController.refresh)
 router.post('/logout', authController.logout);
 
 module.exports = router;
+

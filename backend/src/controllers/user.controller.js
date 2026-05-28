@@ -49,3 +49,17 @@ exports.uploadAvatar = catchAsync(async (req, res) => {
     }
   });
 });
+
+// Get list of users (filtered by role, etc.)
+exports.getUsers = catchAsync(async (req, res) => {
+  const { role } = req.query;
+  const where = {};
+  if (role) {
+    where.role = role;
+  }
+  const users = await User.findAll({
+    where,
+    attributes: { exclude: ['passwordHash'] }
+  });
+  res.json({ success: true, data: users });
+});

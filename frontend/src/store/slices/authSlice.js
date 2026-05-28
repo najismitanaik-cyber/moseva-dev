@@ -74,10 +74,35 @@ export const updateProfile = createAsyncThunk(
   }
 );
 
+const getValidToken = () => {
+  const token = localStorage.getItem('accessToken');
+  if (!token) return null;
+  try {
+    const parts = token.split('.');
+    if (parts.length !== 3) {
+      localStorage.removeItem('accessToken');
+      return null;
+    }
+    // Decode base64 JWT payload safely
+    const payload = JSON.parse(atob(parts[1]));
+    const isExpired = payload.exp * 1000 < Date.now();
+    if (isExpired) {
+      localStorage.removeItem('accessToken');
+      return null;
+    }
+    return token;
+  } catch (e) {
+    localStorage.removeItem('accessToken');
+    return null;
+  }
+};
+
+const initialToken = getValidToken();
+
 const initialState = {
   user: null,
-  accessToken: localStorage.getItem('accessToken') || null, // fallback/persist if preferred
-  isAuthenticated: !!localStorage.getItem('accessToken'),
+  accessToken: initialToken,
+  isAuthenticated: !!initialToken,
   loading: false,
   error: null
 };
@@ -89,13 +114,21 @@ const authSlice = createSlice({
     tokenRefreshed: (state, action) => {
       state.accessToken = action.payload;
       state.isAuthenticated = true;
+      state.error = null;
       localStorage.setItem('accessToken', action.payload);
     },
     logout: (state) => {
       state.user = null;
       state.accessToken = null;
       state.isAuthenticated = false;
+      state.error = null; // Prevent residual errors from persisting
       localStorage.removeItem('accessToken');
+      sessionStorage.clear();
+    },
+    updateLocalRole: (state, action) => {
+      if (state.user) {
+        state.user.role = action.payload;
+      }
     }
   },
   extraReducers: (builder) => {
@@ -148,23 +181,36 @@ const authSlice = createSlice({
         state.loading = false;
         state.error = action.payload;
       })
+
       // Logout
       .addCase(logoutUser.fulfilled, (state) => {
         state.user = null;
         state.accessToken = null;
         state.isAuthenticated = false;
+        state.error = null;
         localStorage.removeItem('accessToken');
+        sessionStorage.clear();
       })
       // Fetch Profile
       .addCase(fetchProfile.fulfilled, (state, action) => {
         state.user = action.payload;
+        state.error = null;
+      })
+      .addCase(fetchProfile.rejected, (state) => {
+        state.user = null;
+        state.accessToken = null;
+        state.isAuthenticated = false;
+        state.error = null; // Suppress scary refresh token error boxes on startup
+        localStorage.removeItem('accessToken');
+        sessionStorage.clear();
       })
       // Update Profile
       .addCase(updateProfile.fulfilled, (state, action) => {
         state.user = action.payload;
+        state.error = null;
       });
   }
 });
 
-export const { tokenRefreshed, logout } = authSlice.actions;
+export const { tokenRefreshed, logout, updateLocalRole } = authSlice.actions;
 export default authSlice.reducer;

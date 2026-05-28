@@ -9,7 +9,7 @@ exports.getNotifications = catchAsync(async (req, res) => {
 
   const notifications = await Notification.findAll({
     where: { userId },
-    order: [['createdAt', 'DESC']]
+    order: [['created_at', 'DESC']]
   });
 
   res.json({ success: true, data: notifications });

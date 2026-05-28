@@ -131,6 +131,7 @@ const bookingSlice = createSlice({
       // Create Booking
       .addCase(createBooking.fulfilled, (state, action) => {
         state.bookings.unshift(action.payload);
+        state.currentBooking = action.payload;
       })
       // Accept / Reject / Complete / Cancel
       .addCase(acceptBooking.fulfilled, (state, action) => {

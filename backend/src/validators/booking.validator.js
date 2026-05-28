@@ -6,7 +6,8 @@ const createBooking = {
     jobId: Joi.string().uuid().required(),
     proposalText: Joi.string().min(10).required(),
     proposedPrice: Joi.number().precision(2).positive().required(),
-    proposedTimeline: Joi.number().integer().positive().required() // in days
+    proposedTimeline: Joi.number().integer().positive().required(), // in days
+    servicePartnerId: Joi.string().uuid().optional()
   })
 };
 

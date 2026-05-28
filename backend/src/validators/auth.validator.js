@@ -19,10 +19,13 @@ const register = {
 
 const login = {
   body: Joi.object({
-    email: Joi.string().email().required(),
+    email: Joi.string().optional(),
+    phone: Joi.string().optional(),
+    identifier: Joi.string().optional(),
     password: Joi.string().required()
-  })
+  }).or('email', 'phone', 'identifier')
 };
+
 
 const refresh = {
   body: Joi.object({

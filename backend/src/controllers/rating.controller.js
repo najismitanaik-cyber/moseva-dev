@@ -65,7 +65,7 @@ exports.getPartnerRatings = catchAsync(async (req, res) => {
       { model: User, as: 'reviewer', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] },
       { model: Job, as: 'job', attributes: ['jobId', 'title'] }
     ],
-    order: [['createdAt', 'DESC']]
+    order: [['created_at', 'DESC']]
   });
 
   res.json({ success: true, data: ratings });
