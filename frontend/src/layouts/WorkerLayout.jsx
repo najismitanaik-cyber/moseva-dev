@@ -1,15 +1,16 @@
 import React from 'react';
 import { useNavigate, useLocation, Outlet } from 'react-router-dom';
+import DashboardSidebar from '../components/DashboardSidebar';
 
 export default function WorkerLayout({ children }) {
   const navigate = useNavigate();
   const location = useLocation();
 
-   const navItems = [
-    { id: 'home', label: 'Home Dashboard', icon: '💼', path: '/worker/dashboard' },
-    { id: 'bookings', label: 'Service Details', icon: '🛠️', path: '/worker/gigs' },
-    { id: 'wallet', label: 'Booking & Schedule', icon: '📅', path: '/worker/earnings' },
-    { id: 'settings', label: 'Profile', icon: '👤', path: '/worker/profile' }
+  const navItems = [
+    { id: 'home', label: 'Home Dashboard', icon: '🏠', path: '/worker/dashboard' },
+    { id: 'gigs', label: 'My Assigned Jobs', icon: '🛠️', path: '/worker/gigs' },
+    { id: 'earnings', label: 'Booking & Schedule', icon: '📅', path: '/worker/earnings' },
+    { id: 'profile', label: 'Profile', icon: '👤', path: '/worker/profile' }
   ];
 
   // Match current path or fallback to home
@@ -19,42 +20,60 @@ export default function WorkerLayout({ children }) {
     <div style={{
       minHeight: '100vh',
       display: 'flex',
-      flexDirection: 'column',
-      background: '#F8FAFC',
+      background: '#FFF7ED', // Warm orange theme background fallback
       color: '#0F172A',
       width: '100%',
-      boxSizing: 'border-box',
-      paddingBottom: '80px' // Leave space for bottom nav
+      fontFamily: 'var(--font-sans)',
+      boxSizing: 'border-box'
     }}>
       
-      {/* Top Banner Accent (Orange) */}
-      <div style={{
-        height: '6px',
-        background: 'linear-gradient(90deg, #FF6B00 0%, #F97316 100%)',
-        width: '100%'
-      }} />
+      {/* Desktop Left Sidebar (will be hidden on mobile screen widths via CSS class) */}
+      <DashboardSidebar activeTab={activeTab} />
 
-      {/* Main Content Area */}
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', width: '100%' }}>
-        {children || <Outlet />}
+      {/* Content Area */}
+      <div style={{ 
+        flex: 1, 
+        display: 'flex', 
+        flexDirection: 'column', 
+        minWidth: 0,
+        boxSizing: 'border-box'
+      }}>
+        {/* Top Banner Accent (Orange) */}
+        <div style={{
+          height: '6px',
+          background: 'linear-gradient(90deg, #FF6B00 0%, #F97316 100%)',
+          width: '100%'
+        }} />
+
+        {/* Scrollable Main View */}
+        <main style={{ 
+          flex: 1, 
+          overflowY: 'auto',
+          boxSizing: 'border-box'
+        }}>
+          {children || <Outlet />}
+        </main>
       </div>
 
-      {/* Touch-Optimized Fixed Bottom Tab Navigation (Orange + White) */}
-      <div style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        height: '72px',
-        background: '#ffffff',
-        borderTop: '1px solid #E2E8F0',
-        boxShadow: '0 -8px 25px -5px rgba(15, 23, 42, 0.05)',
-        display: 'flex',
-        justifyContent: 'space-around',
-        alignItems: 'center',
-        zIndex: 999,
-        padding: '0 1rem'
-      }}>
+      {/* Touch-Optimized Fixed Bottom Tab Navigation (Only visible on mobile) */}
+      <div 
+        className="bottom-nav-mobile-only"
+        style={{
+          position: 'fixed',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '72px',
+          background: '#ffffff',
+          borderTop: '1px solid #E2E8F0',
+          boxShadow: '0 -8px 25px -5px rgba(15, 23, 42, 0.05)',
+          display: 'flex',
+          justifyContent: 'space-around',
+          alignItems: 'center',
+          zIndex: 999,
+          padding: '0 1rem'
+        }}
+      >
         {navItems.map((item) => {
           const isActive = activeTab === item.id;
           return (

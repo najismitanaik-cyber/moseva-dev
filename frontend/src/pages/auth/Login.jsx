@@ -16,8 +16,6 @@ export default function Login() {
     return 'patron'; // patron (Customer), service_partner (Worker), superadmin (Admin)
   });
 
-  const [showGoogleSimulator, setShowGoogleSimulator] = useState(false);
-  const [showAppleSimulator, setShowAppleSimulator] = useState(false);
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   
@@ -25,11 +23,7 @@ export default function Login() {
 
   useEffect(() => {
     if (isAuthenticated && user) {
-      if (user.role === 'superadmin' || user.role === 'steward' || user.role === 'admin') {
-        navigate('/admin');
-      } else {
-        navigate('/dashboard');
-      }
+      navigate('/dashboard', { replace: true });
     }
   }, [isAuthenticated, user, navigate]);
 
@@ -41,12 +35,6 @@ export default function Login() {
     dispatch(loginUser({ email: emailInput, password: passwordInput }));
   };
 
-  // Simulated logins
-  const handleSimulatedSocialLogin = (email) => {
-    dispatch(loginUser({ email, password: 'password123' }));
-    setShowGoogleSimulator(false);
-    setShowAppleSimulator(false);
-  };
 
   return (
     <div style={{
@@ -239,62 +227,6 @@ export default function Login() {
           </button>
         </form>
 
-        {/* Divider */}
-        <div style={{ display: 'flex', alignItems: 'center', margin: '1.25rem 0', gap: '0.75rem' }}>
-          <div style={{ flex: 1, height: '1px', background: '#E2E8F0' }} />
-          <span style={{ fontSize: '0.75rem', color: '#94A3B8', textTransform: 'lowercase', fontWeight: '700' }}>or continue with</span>
-          <div style={{ flex: 1, height: '1px', background: '#E2E8F0' }} />
-        </div>
-
-        {/* Social Authentication */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', alignItems: 'center' }}>
-          <button 
-            type="button"
-            style={{ 
-              width: '100%', 
-              background: '#F8FAFC', 
-              color: '#475569', 
-              border: '1px dashed #CBD5E1',
-              borderRadius: '12px',
-              padding: '0.75rem 1rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              fontSize: '0.85rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              minHeight: '48px'
-            }}
-            onClick={() => setShowGoogleSimulator(true)}
-          >
-            Continue with Google
-          </button>
-
-          <button 
-            type="button"
-            style={{ 
-              width: '100%', 
-              background: '#090D16', 
-              color: '#ffffff', 
-              border: 'none',
-              borderRadius: '12px',
-              padding: '0.75rem 1rem',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.75rem',
-              fontSize: '0.9rem',
-              fontWeight: '600',
-              cursor: 'pointer',
-              minHeight: '48px'
-            }}
-            onClick={() => setShowAppleSimulator(true)}
-          >
-            Continue with Apple
-          </button>
-        </div>
-
         {/* Toggle sign-up */}
         <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.85rem' }}>
           <span style={{ color: '#64748B' }}>Don't have an account? </span>
@@ -317,118 +249,7 @@ export default function Login() {
 
       </div>
 
-      {/* Google Social Account Simulator */}
-      {showGoogleSimulator && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(15, 23, 42, 0.4)',
-          backdropFilter: 'blur(10px)',
-          display: 'flex', justifyContent: 'center', alignItems: 'center',
-          zIndex: 9999, padding: '1.5rem'
-        }}>
-          <div style={{
-            maxWidth: '650px', width: '100%',
-            padding: '2rem', background: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '24px',
-            display: 'flex', flexDirection: 'column', gap: '1.5rem'
-          }}>
-            <div style={{ textAlign: 'center' }}>
-              <h3 style={{ fontSize: '1.3rem', color: '#0F172A', fontWeight: '800' }}>
-                🚀 Gmail / Google Account Simulator
-              </h3>
-              <p style={{ fontSize: '0.8rem', color: '#64748B' }}>
-                Select a mock Gmail profile to log in instantly via simulated Google SSO.
-              </p>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              {[
-                { name: 'Aarav Patnaik (Customer)', email: 'aarav@moseva.in' },
-                { name: 'Nisha Tripathy (Customer)', email: 'nisha@moseva.in' },
-                { name: 'Rajesh Naik (Worker)', email: 'rajesh@moseva.in' },
-                { name: 'Sunita Majhi (Worker)', email: 'sunita@moseva.in' }
-              ].map(profile => (
-                <div 
-                  key={profile.email}
-                  onClick={() => handleSimulatedSocialLogin(profile.email)}
-                  style={{
-                    padding: '0.75rem 1rem', background: '#F8FAFC', border: '1px solid #E2E8F0',
-                    borderRadius: '12px', cursor: 'pointer', fontSize: '0.85rem'
-                  }}
-                  onMouseOver={e => e.currentTarget.style.borderColor = '#2563EB'}
-                  onMouseOut={e => e.currentTarget.style.borderColor = '#E2E8F0'}
-                >
-                  <div style={{ fontWeight: '700' }}>{profile.name}</div>
-                  <div style={{ color: '#64748B', fontSize: '0.75rem' }}>{profile.email}</div>
-                </div>
-              ))}
-            </div>
-            <button 
-              type="button" 
-              onClick={() => setShowGoogleSimulator(false)}
-              style={{ padding: '0.6rem', border: '1px solid #CBD5E1', borderRadius: '8px', cursor: 'pointer', background: '#F1F5F9' }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
 
-      {/* Apple Social Account Simulator */}
-      {showAppleSimulator && (
-        <div style={{
-          position: 'fixed',
-          top: 0, left: 0, right: 0, bottom: 0,
-          background: 'rgba(9, 13, 22, 0.55)',
-          backdropFilter: 'blur(10px)',
-          display: 'flex', justifyContent: 'center', alignItems: 'center',
-          zIndex: 9999, padding: '1.5rem'
-        }}>
-          <div style={{
-            maxWidth: '650px', width: '100%',
-            padding: '2rem', background: '#090D16', border: '1px solid #1E293B', borderRadius: '24px',
-            color: '#ffffff', display: 'flex', flexDirection: 'column', gap: '1.5rem'
-          }}>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '2rem' }}></div>
-              <h3 style={{ fontSize: '1.3rem', color: '#ffffff', fontWeight: '800' }}>
-                Apple ID Social Account Simulator
-              </h3>
-              <p style={{ fontSize: '0.8rem', color: '#94A3B8' }}>
-                Select an Apple ID profile to log in instantly via simulated Apple SSO.
-              </p>
-            </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-              {[
-                { name: 'Aarav Patnaik (Customer)', email: 'aarav@moseva.in' },
-                { name: 'Nisha Tripathy (Customer)', email: 'nisha@moseva.in' },
-                { name: 'Rajesh Naik (Worker)', email: 'rajesh@moseva.in' },
-                { name: 'Sunita Majhi (Worker)', email: 'sunita@moseva.in' }
-              ].map(profile => (
-                <div 
-                  key={profile.email}
-                  onClick={() => handleSimulatedSocialLogin(profile.email)}
-                  style={{
-                    padding: '0.75rem 1rem', background: '#111827', border: '1px solid #1E293B',
-                    borderRadius: '12px', cursor: 'pointer', fontSize: '0.85rem'
-                  }}
-                  onMouseOver={e => e.currentTarget.style.borderColor = '#FF6B00'}
-                  onMouseOut={e => e.currentTarget.style.borderColor = '#1E293B'}
-                >
-                  <div style={{ fontWeight: '700' }}>{profile.name}</div>
-                  <div style={{ color: '#94A3B8', fontSize: '0.75rem' }}>{profile.email}</div>
-                </div>
-              ))}
-            </div>
-            <button 
-              type="button" 
-              onClick={() => setShowAppleSimulator(false)}
-              style={{ padding: '0.6rem', border: '1px solid #374151', borderRadius: '8px', cursor: 'pointer', background: '#1F2937', color: '#ffffff' }}
-            >
-              Cancel
-            </button>
-          </div>
-        </div>
-      )}
 
     </div>
   );

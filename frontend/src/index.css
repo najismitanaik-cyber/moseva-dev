@@ -391,3 +391,21 @@ button:focus,
     background: hsla(var(--primary), 0.05);
   }
 }
+
+/* Sidebar and bottom navigation visibility classes for multi-role layouts */
+@media (min-width: 769px) {
+  .sidebar-desktop-only {
+    display: flex !important;
+  }
+  .bottom-nav-mobile-only {
+    display: none !important;
+  }
+}
+@media (max-width: 768px) {
+  .sidebar-desktop-only {
+    display: none !important;
+  }
+  .bottom-nav-mobile-only {
+    display: flex !important;
+  }
+}

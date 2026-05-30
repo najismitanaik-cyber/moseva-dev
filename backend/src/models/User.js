@@ -36,6 +36,11 @@ const User = sequelize.define('User', {
   phone: { type: DataTypes.STRING(20) },
   avatarUrl: { type: DataTypes.STRING(500), field: 'avatar_url' },
   bio: { type: DataTypes.TEXT },
+  serviceCategory: { type: DataTypes.STRING(100), field: 'service_category' },
+  skills: { type: DataTypes.STRING(500), field: 'skills' },
+  experience: { type: DataTypes.STRING(100), field: 'experience' },
+  address: { type: DataTypes.TEXT, field: 'address' },
+  idProofUrl: { type: DataTypes.STRING(500), field: 'id_proof_url' },
   isVerified: { type: DataTypes.BOOLEAN, defaultValue: false, field: 'is_verified' },
   isActive: { type: DataTypes.BOOLEAN, defaultValue: true, field: 'is_active' },
   authProvider: {

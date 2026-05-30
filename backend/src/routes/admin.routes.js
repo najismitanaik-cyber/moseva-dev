@@ -14,6 +14,7 @@ router.get('/dashboard', adminController.getDashboardStats);
 router.get('/users', adminController.getAllUsers);
 router.put('/users/:userId/role', adminController.updateUserRole);
 router.put('/users/:userId/toggle-active', adminController.toggleUserActive);
+router.put('/users/:userId/toggle-verify', adminController.toggleUserVerify);
 
 // Job management
 router.get('/jobs', adminController.getAllJobs);

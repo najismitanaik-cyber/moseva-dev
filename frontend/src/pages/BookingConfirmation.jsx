@@ -266,7 +266,7 @@ export default function BookingConfirmation() {
                   cursor: 'pointer',
                   transition: 'all 0.2s ease'
                 }}
-                onClick={() => navigate('/customer/home')}
+                onClick={() => navigate('/customer/dashboard')}
               >
                 🏠 Back to Dashboard
               </button>

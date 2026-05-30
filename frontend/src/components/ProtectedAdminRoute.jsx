@@ -7,15 +7,15 @@ import { useSelector } from 'react-redux';
  */
 export default function ProtectedAdminRoute({ children }) {
   const { isAuthenticated } = useSelector((state) => state.auth);
-  const { role } = useSelector((state) => state.auth.user || {});
+  const user = useSelector((state) => state.auth.user);
+  const role = user?.role;
 
   if (!isAuthenticated) {
     return <Navigate to="/login" replace />;
   }
 
   if (role !== 'admin' && role !== 'superadmin' && role !== 'steward') {
-    // Could show a Forbidden page, but redirect to dashboard for simplicity
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to="/access-denied" replace />;
   }
 
   return children;

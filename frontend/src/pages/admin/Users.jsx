@@ -43,6 +43,15 @@ export default function AdminUsers() {
     }
   };
 
+  const handleToggleUserVerify = async (userId) => {
+    try {
+      await api.put(`/admin/users/${userId}/toggle-verify`);
+      await fetchUsers();
+    } catch (err) {
+      alert(err.response?.data?.error?.message || 'Failed to toggle user verification');
+    }
+  };
+
   return (
     <div style={{
       background: '#ffffff',
@@ -117,6 +126,7 @@ export default function AdminUsers() {
                 <th style={{ padding: '1rem 0.5rem' }}>Name / Email</th>
                 <th style={{ padding: '1rem 0.5rem' }}>Username</th>
                 <th style={{ padding: '1rem 0.5rem' }}>System Role</th>
+                <th style={{ padding: '1rem 0.5rem' }}>Verification</th>
                 <th style={{ padding: '1rem 0.5rem' }}>Status</th>
                 <th style={{ padding: '1rem 0.5rem', textAlign: 'right' }}>Actions</th>
               </tr>
@@ -169,6 +179,22 @@ export default function AdminUsers() {
                         borderRadius: '20px',
                         fontSize: '0.65rem',
                         fontWeight: '700',
+                        background: u.isVerified ? 'rgba(16, 185, 129, 0.1)' : 'rgba(245, 158, 11, 0.1)',
+                        color: u.isVerified ? '#10B981' : '#F59E0B'
+                      }}>
+                        <span style={{ width: '4px', height: '4px', borderRadius: '50%', background: u.isVerified ? '#10B981' : '#F59E0B' }} />
+                        {u.isVerified ? 'Verified' : 'Pending Approval'}
+                      </span>
+                    </td>
+                    <td style={{ padding: '1rem 0.5rem' }}>
+                      <span style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '0.25rem',
+                        padding: '2px 8px',
+                        borderRadius: '20px',
+                        fontSize: '0.65rem',
+                        fontWeight: '700',
                         background: u.isActive ? 'rgba(16, 185, 129, 0.1)' : 'rgba(239, 68, 68, 0.1)',
                         color: u.isActive ? '#10B981' : '#EF4444'
                       }}>
@@ -178,22 +204,40 @@ export default function AdminUsers() {
                     </td>
                     <td style={{ padding: '1rem 0.5rem', textAlign: 'right' }}>
                       {u.role !== 'superadmin' ? (
-                        <button 
-                          style={{ 
-                            padding: '0.35rem 0.85rem', 
-                            fontSize: '0.75rem',
-                            background: u.isActive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
-                            color: u.isActive ? '#EF4444' : '#10B981',
-                            border: 'none',
-                            borderRadius: '8px',
-                            fontWeight: '700',
-                            cursor: 'pointer',
-                            transition: 'background 0.2s'
-                          }}
-                          onClick={() => handleToggleUserActive(u.userId)}
-                        >
-                          {u.isActive ? 'Deactivate' : 'Activate'}
-                        </button>
+                        <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
+                          <button 
+                            style={{ 
+                              padding: '0.35rem 0.85rem', 
+                              fontSize: '0.75rem',
+                              background: u.isVerified ? 'rgba(245, 158, 11, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                              color: u.isVerified ? '#EA580C' : '#10B981',
+                              border: 'none',
+                              borderRadius: '8px',
+                              fontWeight: '700',
+                              cursor: 'pointer',
+                              transition: 'background 0.2s'
+                            }}
+                            onClick={() => handleToggleUserVerify(u.userId)}
+                          >
+                            {u.isVerified ? 'Unverify' : 'Verify'}
+                          </button>
+                          <button 
+                            style={{ 
+                              padding: '0.35rem 0.85rem', 
+                              fontSize: '0.75rem',
+                              background: u.isActive ? 'rgba(239, 68, 68, 0.1)' : 'rgba(16, 185, 129, 0.1)',
+                              color: u.isActive ? '#EF4444' : '#10B981',
+                              border: 'none',
+                              borderRadius: '8px',
+                              fontWeight: '700',
+                              cursor: 'pointer',
+                              transition: 'background 0.2s'
+                            }}
+                            onClick={() => handleToggleUserActive(u.userId)}
+                          >
+                            {u.isActive ? 'Deactivate' : 'Activate'}
+                          </button>
+                        </div>
                       ) : (
                         <span style={{ fontSize: '0.75rem', color: '#64748B' }}>Root Controlled</span>
                       )}

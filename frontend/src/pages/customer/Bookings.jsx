@@ -103,7 +103,7 @@ export default function CustomerBookings() {
           <button 
             className="btn btn-primary" 
             style={{ marginTop: '1.25rem', background: '#2563EB', color: '#fff' }} 
-            onClick={() => navigate('/customer/home')}
+            onClick={() => navigate('/customer/dashboard')}
           >
             Book A Service
           </button>
@@ -145,7 +145,7 @@ export default function CustomerBookings() {
                   <button 
                     className="btn btn-primary" 
                     style={{ padding: '0.45rem 1rem', fontSize: '0.75rem', background: '#2563EB', color: '#fff' }} 
-                    onClick={() => navigate('/customer/home', { state: { trackingBooking: b } })}
+                    onClick={() => navigate('/customer/dashboard', { state: { trackingBooking: b } })}
                   >
                     🛵 Track Live
                   </button>

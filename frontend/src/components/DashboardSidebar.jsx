@@ -1,20 +1,16 @@
 import React from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
-import { updateLocalRole } from '../store/slices/authSlice';
 
-export default function DashboardSidebar({ activeTab, setActiveTab }) {
-  const dispatch = useDispatch();
+export default function DashboardSidebar({ activeTab: propActiveTab }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useSelector((state) => state.auth);
   const { notifications } = useSelector((state) => state.notifications);
 
-  const isPatron = user?.role === 'patron';
-  const isDashboardPage = location.pathname === '/dashboard';
-
   const getSidebarRoleStyle = () => {
-    if (user?.role === 'superadmin' || user?.role === 'admin' || user?.role === 'steward') {
+    const role = user?.role;
+    if (role === 'superadmin' || role === 'admin' || role === 'steward') {
       return {
         background: '#F5F3FF',
         borderColor: '#E9D5FF',
@@ -23,7 +19,7 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
         icon: '🛡️',
         label: 'Admin'
       };
-    } else if (user?.role === 'service_partner') {
+    } else if (role === 'service_partner') {
       return {
         background: '#FFF7ED',
         borderColor: '#FFD8A8',
@@ -45,42 +41,52 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
   };
   const roleStyle = getSidebarRoleStyle();
 
-  const unreadNotificationsCount = notifications.filter(n => !n.isRead).length || 3;
+  const unreadNotificationsCount = notifications.filter(n => !n.isRead).length || 0;
 
-  const roleSwitcher = (targetRole) => {
-    dispatch(updateLocalRole(targetRole));
-    if (targetRole === 'superadmin' || targetRole === 'admin') {
-      navigate('/admin');
+  // Dynamically resolve menu items based on role to strictly separate workspaces
+  const getMenuItems = () => {
+    const role = user?.role;
+    if (role === 'superadmin' || role === 'admin' || role === 'steward') {
+      return [
+        { id: 'dashboard', label: 'Dashboard Overview', icon: '📊', path: '/admin/dashboard' },
+        { id: 'users', label: 'User Registry', icon: '👥', path: '/admin/users' },
+        { id: 'workers', label: 'Worker Approvals', icon: '💼', path: '/admin/workers' },
+        { id: 'bookings', label: 'Booking Management', icon: '📅', path: '/admin/bookings' },
+        { id: 'reports', label: 'Platform Reports', icon: '📊', path: '/admin/reports' },
+        { id: 'complaints', label: 'Complaints & Feedback', icon: '⚠️', path: '/admin/complaints' },
+        { id: 'settings', label: 'Platform Settings', icon: '⚙️', path: '/admin/settings' }
+      ];
+    } else if (role === 'service_partner') {
+      return [
+        { id: 'home', label: 'Home Dashboard', icon: '🏠', path: '/worker/dashboard' },
+        { id: 'gigs', label: 'My Assigned Jobs', icon: '🛠️', path: '/worker/gigs' },
+        { id: 'earnings', label: 'Booking & Schedule', icon: '📅', path: '/worker/earnings' },
+        { id: 'alerts', label: 'Notifications', icon: '🔔', path: '/worker/alerts', badge: unreadNotificationsCount },
+        { id: 'profile', label: 'Profile & Shift', icon: '👤', path: '/worker/profile' }
+      ];
     } else {
-      navigate('/dashboard');
+      // Default: Customer / Patron
+      return [
+        { id: 'home', label: 'Home', icon: '🏠', path: '/customer/dashboard' },
+        { id: 'bookings', label: 'My Bookings', icon: '📅', path: '/customer/bookings' },
+        { id: 'support', label: 'Messages & Support', icon: '💬', path: '/customer/support' },
+        { id: 'notifications', label: 'Notifications', icon: '🔔', path: '/customer/notifications', badge: unreadNotificationsCount },
+        { id: 'profile', label: 'Profile Settings', icon: '👤', path: '/customer/profile' }
+      ];
     }
   };
 
-  const handleTabClick = (tabId) => {
-    if (tabId === 'bookings') {
-      navigate('/bookings');
-    } else if (tabId === 'messages') {
-      navigate('/chat');
-    } else {
-      if (isDashboardPage) {
-        if (setActiveTab) setActiveTab(tabId);
-      } else {
-        navigate('/dashboard', { state: { activeTab: tabId } });
-      }
-    }
-  };
+  const menuItems = getMenuItems();
 
-  const menuItems = [
-    { id: 'home', label: 'Home', icon: '🏠' },
-    { id: 'bookings', label: 'Bookings', icon: '📅' },
-    { id: 'services', label: isPatron ? 'Services' : 'Availability', icon: isPatron ? '💼' : '⚙️' },
-    { id: 'wallet', label: isPatron ? 'My Wallet' : 'Earnings Overview', icon: '💳' },
-    { id: 'ratings', label: 'Ratings & Reviews', icon: '⭐' },
-    { id: 'messages', label: 'Messages', icon: '💬' },
-    { id: 'notifications', label: 'Notifications', icon: '🔔', badge: unreadNotificationsCount },
-    { id: 'support', label: 'Help & Support', icon: '❓' },
-    { id: 'settings', label: 'Settings', icon: '⚙️' }
-  ];
+  // Match current path to mark active item
+  const activeItem = menuItems.find(item => 
+    location.pathname === item.path || 
+    location.pathname.startsWith(item.path)
+  )?.id || propActiveTab || 'home';
+
+  const handleTabClick = (path) => {
+    navigate(path);
+  };
 
   return (
     <aside style={{
@@ -100,7 +106,15 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
       {/* Logo Branding */}
       <div 
         style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', marginBottom: '2rem', cursor: 'pointer' }}
-        onClick={() => navigate('/')}
+        onClick={() => {
+          if (user?.role === 'superadmin' || user?.role === 'admin' || user?.role === 'steward') {
+            navigate('/admin/dashboard');
+          } else if (user?.role === 'service_partner') {
+            navigate('/worker/dashboard');
+          } else {
+            navigate('/customer/dashboard');
+          }
+        }}
       >
         <img src="/logo.png" alt="MoSeva" style={{ width: '38px', height: '38px', borderRadius: '8px', objectFit: 'contain' }} />
         <span style={{ 
@@ -116,7 +130,7 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
         </span>
       </div>
 
-      {/* Role Switcher */}
+      {/* Role Indicator Banner */}
       <div style={{
         background: roleStyle.background,
         border: '1px solid',
@@ -124,33 +138,27 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
         borderRadius: '12px',
         padding: '0.75rem 1rem',
         display: 'flex',
-        justifyContent: 'space-between',
         alignItems: 'center',
         marginBottom: '1.5rem',
-        cursor: 'pointer'
-      }} onClick={() => {
-        if (user?.role === 'superadmin' || user?.role === 'admin' || user?.role === 'steward') {
-          roleSwitcher('patron');
-        } else {
-          roleSwitcher(isPatron ? 'service_partner' : 'patron');
-        }
+        gap: '0.5rem'
       }}>
-        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-          <span style={{ fontSize: '1rem' }}>{roleStyle.icon}</span>
-          <div>
-            <div style={{ fontSize: '0.85rem', fontWeight: '800', color: roleStyle.textColor }}>
-              {roleStyle.label}
-            </div>
-            <span style={{ fontSize: '0.65rem', color: roleStyle.color, fontWeight: '600' }}>Active Workspace</span>
+        <span style={{ fontSize: '1rem' }}>{roleStyle.icon}</span>
+        <div>
+          <div style={{ fontSize: '0.85rem', fontWeight: '800', color: roleStyle.textColor }}>
+            {roleStyle.label} Workspace
           </div>
+          <span style={{ fontSize: '0.65rem', color: roleStyle.color, fontWeight: '600' }}>Role-Restricted Access</span>
         </div>
-        <span style={{ fontSize: '0.8rem', color: roleStyle.color }}>▾</span>
       </div>
 
       {/* Tab Navigation Menu */}
       <nav style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', flex: 1 }}>
         {menuItems.map(menu => {
-          const isActive = activeTab === menu.id;
+          const isActive = activeItem === menu.id;
+          const activeBg = user?.role === 'service_partner' ? '#FF6B00' :
+                           (user?.role === 'superadmin' || user?.role === 'admin' || user?.role === 'steward') ? '#7C3AED' :
+                           '#2563EB';
+
           return (
             <button
               key={menu.id}
@@ -161,20 +169,23 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
                 padding: '0.65rem 0.85rem',
                 borderRadius: '10px',
                 border: 'none',
-                background: isActive ? (isPatron ? '#2563EB' : '#FF6B00') : 'transparent',
+                background: isActive ? activeBg : 'transparent',
                 color: isActive ? '#ffffff' : '#475569',
                 cursor: 'pointer',
                 fontSize: '0.85rem',
                 fontWeight: '600',
                 textAlign: 'left',
                 transition: 'all 0.2s ease',
-                position: 'relative'
+                position: 'relative',
+                minHeight: '40px'
               }}
-              onClick={() => handleTabClick(menu.id)}
+              onClick={() => handleTabClick(menu.path)}
+              onMouseOver={(e) => { if (!isActive) e.currentTarget.style.background = '#F1F5F9'; }}
+              onMouseOut={(e) => { if (!isActive) e.currentTarget.style.background = 'transparent'; }}
             >
               <span>{menu.icon}</span>
               <span style={{ flex: 1 }}>{menu.label}</span>
-              {menu.badge && !isActive && (
+              {menu.badge && !isActive ? (
                 <span style={{
                   background: '#EF4444',
                   color: '#ffffff',
@@ -185,7 +196,7 @@ export default function DashboardSidebar({ activeTab, setActiveTab }) {
                 }}>
                   {menu.badge}
                 </span>
-              )}
+              ) : null}
             </button>
           );
         })}

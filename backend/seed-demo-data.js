@@ -8,10 +8,10 @@ async function seed() {
     console.log('Database connected successfully.');
 
     // 1. Fetch Categories by Name
-    const homeRepairCat = await Category.findOne({ where: { name: 'Home Repair' } });
-    const cleaningCat = await Category.findOne({ where: { name: 'Cleaning' } });
-    const techRemoteCat = await Category.findOne({ where: { name: 'Tech & Remote' } });
-    const logisticsCat = await Category.findOne({ where: { name: 'Logistics' } });
+    const homeRepairCat = await Category.findOne({ where: { name: 'Home Maintenance' } });
+    const cleaningCat = await Category.findOne({ where: { name: 'Cleaning Services' } });
+    const techRemoteCat = await Category.findOne({ where: { name: 'Tutoring Services' } });
+    const logisticsCat = await Category.findOne({ where: { name: 'Driving Assistance' } });
 
     if (!homeRepairCat || !cleaningCat || !techRemoteCat || !logisticsCat) {
       throw new Error('Default categories not found. Please start the backend once to auto-sync and seed default categories.');

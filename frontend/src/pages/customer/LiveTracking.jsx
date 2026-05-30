@@ -49,7 +49,7 @@ export default function LiveTracking() {
       {/* Top Navigation Bar */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
         <button 
-          onClick={() => navigate('/customer/home')}
+          onClick={() => navigate('/customer/dashboard')}
           style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#ffffff', border: '1px solid #E2E8F0', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           ←

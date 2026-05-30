@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Link, Navigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { fetchProfile } from './store/slices/authSlice';
 import { fetchNotifications } from './store/slices/notificationSlice';
@@ -8,6 +8,9 @@ import { fetchNotifications } from './store/slices/notificationSlice';
 import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
 import ProtectedAdminRoute from './components/ProtectedAdminRoute';
+import ProtectedCustomerRoute from './components/ProtectedCustomerRoute';
+import ProtectedWorkerRoute from './components/ProtectedWorkerRoute';
+import AccessDenied from './pages/auth/AccessDenied';
 
 // Layout Wrappers
 import CustomerLayout from './layouts/CustomerLayout';
@@ -24,6 +27,10 @@ import JobDetails from './pages/JobDetails';
 import Dashboard from './pages/Dashboard';
 import Chat from './pages/Chat';
 import BookingConfirmation from './pages/BookingConfirmation';
+import AboutUs from './pages/AboutUs';
+import Services from './pages/Services';
+import BecomeWorker from './pages/BecomeWorker';
+import ContactUs from './pages/ContactUs';
 
 // Customer Pages
 import CustomerHome from './pages/customer/Home';
@@ -271,6 +278,10 @@ function App() {
           <Route path="/register" element={<Register />} />
           <Route path="/marketplace" element={<Marketplace />} />
           <Route path="/jobs/:jobId" element={<JobDetails />} />
+          <Route path="/about" element={<AboutUs />} />
+          <Route path="/services" element={<Services />} />
+          <Route path="/become-worker" element={<BecomeWorker />} />
+          <Route path="/contact" element={<ContactUs />} />
           
           <Route 
             path="/dashboard" 
@@ -282,8 +293,9 @@ function App() {
           />
           
           {/* Customer Multi-page Protected Routes */}
-          <Route path="/customer" element={<ProtectedRoute><CustomerLayout /></ProtectedRoute>}>
-            <Route path="home" element={<CustomerHome />} />
+          <Route path="/customer" element={<ProtectedCustomerRoute><CustomerLayout /></ProtectedCustomerRoute>}>
+            <Route index element={<Navigate to="dashboard" replace />} />
+            <Route path="dashboard" element={<CustomerHome />} />
             <Route path="bookings" element={<CustomerBookings />} />
             <Route path="notifications" element={<CustomerNotifications />} />
             <Route path="support" element={<CustomerSupport />} />
@@ -295,7 +307,8 @@ function App() {
           </Route>
 
           {/* Worker Multi-page Protected Routes */}
-          <Route path="/worker" element={<ProtectedRoute><WorkerLayout /></ProtectedRoute>}>
+          <Route path="/worker" element={<ProtectedWorkerRoute><WorkerLayout /></ProtectedWorkerRoute>}>
+            <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<WorkerDashboard />} />
             <Route path="gigs" element={<WorkerGigs />} />
             <Route path="earnings" element={<WorkerEarnings />} />
@@ -305,6 +318,7 @@ function App() {
 
           {/* Admin Multi-page Protected Routes */}
           <Route path="/admin" element={<ProtectedAdminRoute><AdminLayout /></ProtectedAdminRoute>}>
+            <Route index element={<Navigate to="dashboard" replace />} />
             <Route path="dashboard" element={<AdminHome />} />
             <Route path="users" element={<AdminUsers />} />
             <Route path="workers" element={<AdminWorkers />} />
@@ -313,6 +327,8 @@ function App() {
             <Route path="complaints" element={<AdminComplaints />} />
             <Route path="settings" element={<AdminSettings />} />
           </Route>
+
+          <Route path="/access-denied" element={<AccessDenied />} />
 
           <Route 
             path="/chat" 

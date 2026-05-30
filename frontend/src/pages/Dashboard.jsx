@@ -10,7 +10,7 @@ export default function Dashboard() {
     if (!user) return;
     const r = user.role;
     if (r === 'patron') {
-      navigate('/customer/home', { replace: true });
+      navigate('/customer/dashboard', { replace: true });
     } else if (r === 'service_partner') {
       navigate('/worker/dashboard', { replace: true });
     } else if (r === 'superadmin' || r === 'admin' || r === 'steward') {

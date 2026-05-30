@@ -74,13 +74,6 @@ export default function CustomerHome() {
     'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=150&q=80'
   ];
 
-  const featuredPros = [
-    { name: 'Vijay Verma', service: 'Premium Deep Cleaning', rating: '4.9', price: '₹369', image: mockImages[0], userId: 2 },
-    { name: 'Rita Sen', service: 'Gourmet Chef Cook', rating: '4.8', price: '₹299', image: mockImages[1], userId: 3 },
-    { name: 'Amit Patel', service: 'Private Math Tutor', rating: '4.95', price: '₹499', image: mockImages[2], userId: 4 },
-    { name: 'Sunita Majhi', service: 'Newborn Babysitting', rating: '4.7', price: '₹249', image: mockImages[3], userId: 5 }
-  ];
-
   return (
     <div style={{
       padding: '1.5rem',
@@ -211,18 +204,27 @@ export default function CustomerHome() {
               onMouseOver={(e) => { e.currentTarget.style.borderColor = '#2563EB'; e.currentTarget.style.transform = 'translateY(-2px)'; }}
               onMouseOut={(e) => { e.currentTarget.style.borderColor = '#E2E8F0'; e.currentTarget.style.transform = 'translateY(0)'; }}
               onClick={() => {
-                // Find or construct mock worker details based on category
-                const pro = featuredPros[idx % featuredPros.length];
-                const dbPro = serviceProviders.find(p => p.firstName.toLowerCase() === pro.name.split(' ')[0].toLowerCase()) || serviceProviders[idx % serviceProviders.length] || pro;
-                navigate('/customer/service-details', {
-                  state: {
-                    worker: {
-                      ...pro,
-                      userId: dbPro?.userId || pro.userId,
-                      service: mockSpecialties[cat.name] || 'Premium Service'
+                // Find verified worker matching category
+                const verifiedPros = serviceProviders.filter(p => p.isVerified);
+                const dbPro = verifiedPros.find(p => p.bio?.toLowerCase().includes(cat.name.toLowerCase()) || p.bio?.toLowerCase().includes(cat.name.split(' ')[0].toLowerCase())) || verifiedPros[0];
+                
+                if (dbPro) {
+                  navigate('/customer/service-details', {
+                    state: {
+                      worker: {
+                        userId: dbPro.userId,
+                        name: `${dbPro.firstName} ${dbPro.lastName || ''}`,
+                        service: dbPro.bio || `${cat.name} Specialist`,
+                        rating: '4.9',
+                        price: '₹350',
+                        image: dbPro.avatarUrl || 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=150&q=80',
+                        bio: 'Steward-Verified Professional Support'
+                      }
                     }
-                  }
-                });
+                  });
+                } else {
+                  alert(`No verified professionals found for ${cat.name} in your area yet. Go to admin panel or register to create one!`);
+                }
               }}
             >
               <span style={{ fontSize: '1.75rem' }}>{cat.icon}</span>
@@ -244,47 +246,68 @@ export default function CustomerHome() {
           paddingBottom: '0.5rem',
           scrollbarWidth: 'none'
         }}>
-          {featuredPros.map((pro, idx) => {
-            const dbPro = serviceProviders.find(p => p.firstName.toLowerCase() === pro.name.split(' ')[0].toLowerCase()) || serviceProviders[idx % serviceProviders.length] || pro;
-            const resolvedPro = { ...pro, userId: dbPro?.userId || pro.userId };
+          {serviceProviders.filter(p => p.isVerified).map((pro, idx) => {
+            const name = `${pro.firstName} ${pro.lastName || ''}`;
+            const service = pro.bio || 'Verified Pro Household Specialist';
+            const rating = '4.9';
+            const price = '₹350';
+            const image = pro.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80';
+            
+            const resolvedPro = {
+              userId: pro.userId,
+              name,
+              service,
+              rating,
+              price,
+              image,
+              bio: 'Steward-Verified Professional Support'
+            };
+            
             return (
               <div 
-                key={idx}
+                key={pro.userId || idx}
                 onClick={() => navigate('/customer/service-details', { state: { worker: resolvedPro } })}
-
-              style={{
-                background: '#ffffff',
-                border: '1px solid #E2E8F0',
-                borderRadius: '20px',
-                padding: '1.25rem',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '1rem',
-                cursor: 'pointer',
-                flexShrink: 0,
-                width: '260px',
-                transition: 'all 0.2s ease',
-                boxShadow: '0 2px 6px rgba(15,23,42,0.01)'
-              }}
-              onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.borderColor = '#2563EB'; }}
-              onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = '#E2E8F0'; }}
-            >
-              <img 
-                src={pro.image} 
-                alt={pro.name} 
-                style={{ width: '48px', height: '48px', borderRadius: '12px', objectFit: 'cover' }} 
-              />
-              <div style={{ flex: 1 }}>
-                <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#0F172A', display: 'block' }}>{pro.name}</span>
-                <span style={{ fontSize: '0.7rem', color: '#64748B', display: 'block', marginTop: '2px' }}>{pro.service}</span>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-                  <span style={{ fontSize: '0.7rem', color: '#F59E0B', fontWeight: '700' }}>★ {pro.rating}</span>
-                  <span style={{ fontSize: '0.85rem', color: '#2563EB', fontWeight: '900' }}>{pro.price}</span>
+                style={{
+                  background: '#ffffff',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '20px',
+                  padding: '1.25rem',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '1rem',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                  width: '260px',
+                  transition: 'all 0.2s ease',
+                  boxShadow: '0 2px 6px rgba(15,23,42,0.01)'
+                }}
+                onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-2px)'; e.currentTarget.style.borderColor = '#2563EB'; }}
+                onMouseOut={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.borderColor = '#E2E8F0'; }}
+              >
+                <img 
+                  src={image} 
+                  alt={name} 
+                  style={{ width: '48px', height: '48px', borderRadius: '12px', objectFit: 'cover' }} 
+                />
+                <div style={{ flex: 1 }}>
+                  <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#0F172A', display: 'block' }}>{name}</span>
+                  <span style={{ fontSize: '0.7rem', color: '#64748B', display: 'block', marginTop: '2px' }}>{service}</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
+                    <span style={{ fontSize: '0.7rem', color: '#F59E0B', fontWeight: '700' }}>★ {rating}</span>
+                    <span style={{ fontSize: '0.85rem', color: '#2563EB', fontWeight: '900' }}>{price}</span>
+                  </div>
                 </div>
               </div>
-            </div>
             );
           })}
+
+          {serviceProviders.filter(p => p.isVerified).length === 0 && (
+            <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#64748B', width: '100%', background: '#ffffff', border: '1px dashed #CBD5E1', borderRadius: '16px' }}>
+              <span style={{ fontSize: '1.5rem', display: 'block', marginBottom: '0.5rem' }}>👥</span>
+              <span style={{ fontSize: '0.8rem', fontWeight: '750', color: '#475569' }}>No verified professionals active in Noida today.</span>
+              <span style={{ fontSize: '0.7rem', display: 'block', marginTop: '2px', color: '#94A3B8' }}>Steward-verified professionals will appear here dynamically.</span>
+            </div>
+          )}
         </div>
       </div>
 

@@ -13,7 +13,7 @@ export default function AdminSettings() {
     if (targetRole === 'service_partner') {
       navigate('/worker/dashboard');
     } else if (targetRole === 'patron') {
-      navigate('/customer/home');
+      navigate('/customer/dashboard');
     } else {
       navigate('/admin/dashboard');
     }

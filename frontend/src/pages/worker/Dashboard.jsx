@@ -49,6 +49,18 @@ export default function WorkerDashboard() {
     });
   };
 
+  // Dynamic Metrics Calculations
+  const completedJobs = bookings.filter(b => b.status === 'completed');
+  const todayEarningsVal = completedJobs.reduce((sum, b) => sum + parseFloat(b.proposedPrice || 0), 0);
+  const monthlyEarningsVal = completedJobs.reduce((sum, b) => sum + parseFloat(b.proposedPrice || 0), 0);
+
+  const metricCards = [
+    { title: "Today's Earnings", val: `₹${todayEarningsVal.toLocaleString()}`, color: "#FF6B00", icon: "💵" },
+    { title: "Completed Gigs", val: `${completedJobs.length} Gig${completedJobs.length !== 1 ? 's' : ''}`, color: "#10B981", icon: "✓" },
+    { title: "Your Ratings", val: user?.isVerified ? "4.9 ★" : "— ★", color: "#F59E0B", icon: "⭐", sub: user?.isVerified ? "Verified Partner" : "Pending Profile Audits" },
+    { title: "This Month Earnings", val: `₹${monthlyEarningsVal.toLocaleString()}`, color: "#6366F1", icon: "📈", sub: "Live updates" }
+  ];
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem', padding: '1.5rem' }} className="animate-fade-in">
       
@@ -80,19 +92,36 @@ export default function WorkerDashboard() {
         </div>
       </div>
 
-      {/* Four Metric Cards (Worker Mockup row) */}
+      {/* Steward Pending Approval Warning Banner */}
+      {!user?.isVerified && (
+        <div style={{
+          background: '#FFF7ED',
+          border: '1px solid #FFD8A8',
+          borderRadius: '20px',
+          padding: '1.25rem 1.5rem',
+          textAlign: 'left',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.5rem',
+          boxShadow: '0 4px 12px rgba(255, 107, 0, 0.03)'
+        }}>
+          <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#EA580C', fontWeight: '850', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-display)' }}>
+            ⚠️ Steward Verification Required
+          </h3>
+          <p style={{ margin: 0, fontSize: '0.825rem', color: '#C2410C', fontWeight: '600', lineHeight: '1.5' }}>
+            Your service partner profile is currently pending approval by system Stewards. You will be able to accept job requests, communicate with customers, and unlock earnings payouts as soon as your account is verified.
+          </p>
+        </div>
+      )}
+
+      {/* Four Metric Cards (Worker dynamic row) */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '1.25rem' }} className="worker-metrics-grid">
-        {[
-          { title: "Today's Earnings", val: "₹1,250", color: "#FF6B00", icon: "💵" },
-          { title: "Completed Jobs", val: "3 Gigs", color: "#10B981", icon: "✓" },
-          { title: "Your Ratings", val: "4.8 ★", color: "#F59E0B", icon: "⭐", sub: "156 Reviews" },
-          { title: "This Month Earnings", val: "₹12,650", color: "#6366F1", icon: "📈", sub: "+20% last month" }
-        ].map((metric, idx) => (
+        {metricCards.map((metric, idx) => (
           <div key={idx} style={{ background: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '20px', padding: '1.25rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', textAlign: 'left' }}>
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block', fontWeight: '700' }}>{metric.title}</span>
               <span style={{ fontSize: '1.5rem', fontWeight: '800', color: '#0F172A', margin: '4px 0', display: 'block', fontFamily: 'var(--font-display)' }}>{metric.val}</span>
-              {metric.sub && <span style={{ fontSize: '0.65rem', color: '#64748B' }}>{metric.sub}</span>}
+              {metric.sub && <span style={{ fontSize: '0.65rem', color: '#64748B', fontWeight: '600' }}>{metric.sub}</span>}
             </div>
             <div style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.15rem', color: metric.color }}>
               {metric.icon}
@@ -101,10 +130,10 @@ export default function WorkerDashboard() {
         ))}
       </div>
 
-      {/* Double panel: Upcoming Gigs list & Monthly Earnings charts */}
+      {/* Double panel: Gigs list & Earnings charts */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1.75rem' }} className="worker-dashboard-panels">
         
-        {/* Left Panel: Upcoming Scheduled Gigs */}
+        {/* Left Panel: Dynamic Gigs */}
         <div style={{ background: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '24px', padding: '1.75rem', textAlign: 'left' }}>
           <h3 style={{ fontSize: '1.1rem', fontWeight: '800', color: '#0F172A', marginBottom: '1.25rem', fontFamily: 'var(--font-display)', margin: 0 }}>
             Upcoming Bookings
@@ -115,53 +144,68 @@ export default function WorkerDashboard() {
               <div key={b.bookingId || i} style={{ border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1rem', background: '#F8FAFC' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
                   <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#1E293B' }}>{b.job?.title || 'Cleaning Service'}</span>
-                  <span style={{ background: '#FFF7ED', color: '#FF6B00', fontSize: '0.65rem', fontWeight: '800', padding: '2px 8px', borderRadius: '8px' }}>
-                    Upcoming
+                  <span style={{ 
+                    background: b.status === 'completed' ? 'rgba(16,185,129,0.1)' : 'rgba(255,107,0,0.1)', 
+                    color: b.status === 'completed' ? '#10B981' : '#FF6B00', 
+                    fontSize: '0.65rem', 
+                    fontWeight: '800', 
+                    padding: '2px 8px', 
+                    borderRadius: '8px' 
+                  }}>
+                    {b.status}
                   </span>
                 </div>
                 
                 <p style={{ fontSize: '0.75rem', color: '#475569', margin: '0 0 0.5rem 0' }}>
-                  📍 {b.job?.location || 'Sector 15, Noida'} • 🕒 {i === 0 ? '10:00 AM' : i === 1 ? '12:30 PM' : '03:00 PM'}
+                  📍 {b.job?.location || 'Onsite Job Location'} • 🕒 {b.job?.deadline ? new Date(b.job.deadline).toLocaleDateString() : 'Scheduled'}
                 </p>
 
                 <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
-                  <button className="btn btn-secondary" style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }} onClick={() => handleChat(b)}>💬 Chat</button>
+                  <button 
+                    className="btn btn-secondary" 
+                    style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }} 
+                    onClick={() => handleChat(b)}
+                    disabled={!user?.isVerified}
+                  >
+                    💬 Chat
+                  </button>
                   
                   {b.status === 'accepted' ? (
                     <button 
                       className="btn btn-primary" 
                       style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem', background: '#FF6B00', color: '#fff', border: 'none' }}
                       onClick={() => handleCompleteGig(b.bookingId)}
+                      disabled={!user?.isVerified}
                     >
-                      Arrived & Done
+                      Complete Service
                     </button>
-                  ) : (
+                  ) : b.status === 'pending' ? (
                     <button 
                       className="btn btn-primary" 
-                      style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem', background: '#10B981', color: '#fff', border: 'none' }}
-                      onClick={() => handleAcceptProposal(b.bookingId)}
+                      style={{ 
+                        padding: '0.4rem 0.75rem', 
+                        fontSize: '0.7rem', 
+                        background: user?.isVerified ? '#10B981' : '#CBD5E1', 
+                        color: user?.isVerified ? '#fff' : '#64748B', 
+                        border: 'none',
+                        cursor: user?.isVerified ? 'pointer' : 'not-allowed'
+                      }}
+                      onClick={() => user?.isVerified && handleAcceptProposal(b.bookingId)}
+                      disabled={!user?.isVerified}
                     >
-                      Accept Gig
+                      {user?.isVerified ? 'Accept Gig' : 'Locked'}
                     </button>
-                  )}
+                  ) : null}
                 </div>
               </div>
             ))}
 
             {bookings.length === 0 && (
-              ['Cleaning Service', 'AC Repair Service', 'Plumbing Service'].map((svc, i) => (
-                <div key={i} style={{ border: '1px solid #E2E8F0', borderRadius: '16px', padding: '1rem', background: '#F8FAFC' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.35rem' }}>
-                    <span style={{ fontSize: '0.85rem', fontWeight: '800', color: '#1E293B' }}>{svc}</span>
-                    <span style={{ background: '#FFF7ED', color: '#FF6B00', fontSize: '0.65rem', fontWeight: '800', padding: '2px 8px', borderRadius: '8px' }}>
-                      upcoming
-                    </span>
-                  </div>
-                  <p style={{ fontSize: '0.75rem', color: '#475569', margin: 0 }}>
-                    📍 {i === 0 ? 'Sector 15, Noida' : i === 1 ? 'Sector 62, Noida' : 'Sector 45, Noida'} • 🕒 {i === 0 ? '10:00 AM' : i === 1 ? '12:30 PM' : '03:00 PM'}
-                  </p>
-                </div>
-              ))
+              <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#64748B', background: '#F8FAFC', border: '1px dashed #CBD5E1', borderRadius: '16px' }}>
+                <span style={{ fontSize: '1.5rem', display: 'block', marginBottom: '0.5rem' }}>🗃️</span>
+                <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#334155' }}>No active bookings found.</span>
+                <span style={{ fontSize: '0.7rem', display: 'block', marginTop: '2px', color: '#94A3B8' }}>Your scheduled client gigs will appear here automatically.</span>
+              </div>
             )}
           </div>
 
@@ -184,8 +228,8 @@ export default function WorkerDashboard() {
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
             <div>
               <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block', fontWeight: '700', textTransform: 'uppercase' }}>Earnings Overview</span>
-              <h3 style={{ fontSize: '1.8rem', color: '#FF6B00', margin: '2px 0 0 0', fontWeight: '800', fontFamily: 'var(--font-display)' }}>₹12,650</h3>
-              <span style={{ fontSize: '0.65rem', color: '#10B981', fontWeight: '700' }}>+20% from last month</span>
+              <h3 style={{ fontSize: '1.8rem', color: '#FF6B00', margin: '2px 0 0 0', fontWeight: '800', fontFamily: 'var(--font-display)' }}>₹{monthlyEarningsVal.toLocaleString()}</h3>
+              <span style={{ fontSize: '0.65rem', color: '#10B981', fontWeight: '700' }}>Live update feed</span>
             </div>
             <span style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', fontSize: '0.65rem', padding: '4px 10px', borderRadius: '8px', fontWeight: '700', color: '#475569', cursor: 'pointer' }} onClick={() => navigate('/worker/earnings')}>This Month ▾</span>
           </div>

@@ -6,7 +6,11 @@ import { markNotificationAsRead, markAllNotificationsAsRead } from '../store/sli
 
 export default function NavBar() {
   const location = useLocation();
-  const isDashboardShell = ['/dashboard', '/admin', '/chat', '/bookings', '/booking-confirmation'].includes(location.pathname);
+  const isDashboardShell = 
+    ['/dashboard', '/admin', '/chat', '/bookings', '/booking-confirmation'].includes(location.pathname) ||
+    location.pathname.startsWith('/customer') ||
+    location.pathname.startsWith('/worker') ||
+    location.pathname.startsWith('/admin');
 
   const { isAuthenticated, user } = useSelector((state) => state.auth);
   const { notifications } = useSelector((state) => state.notifications);
@@ -77,6 +81,11 @@ export default function NavBar() {
         </span>
       </Link>
       <div className="navbar-links">
+        <Link to="/welcome">Home</Link>
+        <Link to="/about">About Us</Link>
+        <Link to="/services">Services</Link>
+        <Link to="/become-worker">Become a Worker</Link>
+        <Link to="/contact">Contact Us</Link>
         <Link to="/marketplace">Explore Jobs</Link>
         {isAuthenticated ? (
           <>

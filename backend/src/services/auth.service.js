@@ -53,7 +53,8 @@ class AuthService {
       where: {
         [Op.or]: [
           { email: identifier },
-          { phone: identifier }
+          { phone: identifier },
+          { username: identifier }
         ]
       }
     });

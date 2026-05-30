@@ -14,7 +14,7 @@ export default function CustomerProfile() {
     if (targetRole === 'service_partner') {
       navigate('/worker/dashboard');
     } else {
-      navigate('/customer/home');
+      navigate('/customer/dashboard');
     }
   };
 

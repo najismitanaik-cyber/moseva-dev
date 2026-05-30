@@ -11,7 +11,7 @@ const createJob = {
     location: Joi.string().max(200).allow('', null),
     locationType: Joi.string().valid('onsite', 'remote', 'flexible').default('flexible'),
     priority: Joi.string().valid('low', 'medium', 'high', 'urgent').default('medium'),
-    deadline: Joi.date().iso().greater('now').allow('', null)
+    deadline: Joi.date().iso().allow('', null)
   })
 };
 
@@ -25,7 +25,7 @@ const updateJob = {
     location: Joi.string().max(200).allow('', null),
     locationType: Joi.string().valid('onsite', 'remote', 'flexible'),
     priority: Joi.string().valid('low', 'medium', 'high', 'urgent'),
-    deadline: Joi.date().iso().greater('now').allow('', null),
+    deadline: Joi.date().iso().allow('', null),
     status: Joi.string().valid('draft', 'pending', 'approved', 'rejected', 'in_progress', 'completed', 'cancelled')
   })
 };

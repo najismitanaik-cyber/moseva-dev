@@ -57,7 +57,7 @@ export default function BookingSchedule() {
       const jobResult = await dispatch(createJob({
         title: `Direct Booking: ${worker.service}`,
         description: `Scheduled appointment with ${worker.name}. Date: ${selectedDate}, Time Slot: ${selectedSlot}. Instructions: ${instructions || 'None'}`,
-        categoryId: resolvedCategoryId || 'cbd35f60-5a3d-495d-ab9a-251f9fd4cd81', // Fallback standard format UUID
+        categoryId: resolvedCategoryId || 'f2de64b0-97ef-43ec-9a32-da2fded50f8a', // Fallback standard format UUID (Cleaning Services)
         budgetMin: budgetAmount,
         budgetMax: budgetAmount,
         locationType: 'onsite',
@@ -91,10 +91,10 @@ export default function BookingSchedule() {
           dispatch(fetchBookings());
           navigate('/booking-confirmation');
         } else {
-          alert('Failed to establish booking record on platform.');
+          alert(`Failed to establish booking record on platform: ${bookingResult.payload || 'Unknown error'}`);
         }
       } else {
-        alert('Failed to post service request gig.');
+        alert(`Failed to post service request gig: ${jobResult.payload || 'Unknown error'}`);
       }
     } catch (err) {
       console.error(err);

@@ -1,16 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, Link, useLocation } from 'react-router-dom';
 import { registerUser } from '../../store/slices/authSlice';
 
 export default function Register() {
-  const [role, setRole] = useState('patron'); // patron (Customer), service_partner (Worker)
+  const location = useLocation();
+  const [role, setRole] = useState(() => {
+    const prefilled = location.state?.prefilledRole;
+    return prefilled === 'service_partner' ? 'service_partner' : 'patron';
+  });
   const [usernameInput, setUsernameInput] = useState('');
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [phoneInput, setPhoneInput] = useState('');
   const [firstNameInput, setFirstNameInput] = useState('');
   const [lastNameInput, setLastNameInput] = useState('');
+  
+  // Worker-specific onboarding fields
+  const [serviceCategory, setServiceCategory] = useState('Cleaning Services');
+  const [skills, setSkills] = useState('');
+  const [experience, setExperience] = useState('');
+  const [address, setAddress] = useState('');
+  const [idProofUrl, setIdProofUrl] = useState('');
+  const [avatarUrl, setAvatarUrl] = useState('');
   
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -26,15 +38,27 @@ export default function Register() {
   const handleFormRegister = (e) => {
     e.preventDefault();
     if (!usernameInput || !emailInput || !passwordInput || !firstNameInput) return;
-    dispatch(registerUser({
+    
+    const registrationData = {
       username: usernameInput,
       email: emailInput,
       phone: phoneInput,
       password: passwordInput,
       role: role,
       firstName: firstNameInput,
-      lastName: lastNameInput
-    }));
+      lastName: lastNameInput,
+      avatarUrl: role === 'service_partner' ? (avatarUrl || 'https://images.unsplash.com/photo-1521791136368-1a8beb06a131?auto=format&fit=crop&w=150&q=80') : undefined
+    };
+    
+    if (role === 'service_partner') {
+      registrationData.serviceCategory = serviceCategory;
+      registrationData.skills = skills;
+      registrationData.experience = experience;
+      registrationData.address = address;
+      registrationData.idProofUrl = idProofUrl || 'https://moseva-dev.s3.amazonaws.com/id_proofs/default-proof.pdf';
+    }
+    
+    dispatch(registerUser(registrationData));
   };
 
   return (
@@ -56,14 +80,15 @@ export default function Register() {
       
       {/* Container Card */}
       <div style={{
-        maxWidth: '460px',
+        maxWidth: role === 'service_partner' ? '640px' : '460px',
         width: '100%',
         background: '#ffffff',
         border: '1px solid #E2E8F0',
         borderRadius: '24px',
         padding: '2.5rem',
         boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.03), 0 8px 16px -6px rgba(0, 0, 0, 0.02)',
-        zIndex: 1
+        zIndex: 1,
+        transition: 'max-width 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.15)'
       }}>
         
         {/* Brand Header */}
@@ -230,6 +255,89 @@ export default function Register() {
                 required
               />
             </div>
+
+            {role === 'service_partner' && (
+              <>
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Service Category</label>
+                    <select
+                      value={serviceCategory}
+                      onChange={(e) => setServiceCategory(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                      required
+                    >
+                      <option value="Cleaning Services">Cleaning Services</option>
+                      <option value="Cooking Services">Cooking Services</option>
+                      <option value="Babysitting & Childcare">Babysitting & Childcare</option>
+                      <option value="Elderly Care">Elderly Care</option>
+                      <option value="Laundry & Washing">Laundry & Washing</option>
+                      <option value="Driving Assistance">Driving Assistance</option>
+                      <option value="Tutoring Services">Tutoring Services</option>
+                      <option value="Home Maintenance">Home Maintenance</option>
+                      <option value="Domestic Support Services">Domestic Support Services</option>
+                    </select>
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Experience</label>
+                    <input 
+                      type="text" 
+                      placeholder="e.g. 3 years" 
+                      value={experience}
+                      onChange={(e) => setExperience(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Skills Description</label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. Deep cleaning, disinfection, carpet vacuuming" 
+                    value={skills}
+                    onChange={(e) => setSkills(e.target.value)}
+                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Operational Address</label>
+                  <textarea 
+                    placeholder="Enter your complete operational address" 
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box', minHeight: '80px', resize: 'vertical' }}
+                    required
+                  />
+                </div>
+
+                <div style={{ display: 'flex', gap: '0.75rem' }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>Profile Photo URL</label>
+                    <input 
+                      type="text" 
+                      placeholder="https://images.unsplash.com/... or blank" 
+                      value={avatarUrl}
+                      onChange={(e) => setAvatarUrl(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: '700', color: '#475569', marginBottom: '0.35rem', textTransform: 'uppercase' }}>ID Proof URL</label>
+                    <input 
+                      type="text" 
+                      placeholder="https://... or blank" 
+                      value={idProofUrl}
+                      onChange={(e) => setIdProofUrl(e.target.value)}
+                      style={{ width: '100%', padding: '0.7rem 0.85rem', borderRadius: '8px', border: '1px solid #D1D5DB', background: '#F9FAFB', color: '#1F2937', fontSize: '0.85rem', outline: 'none', boxSizing: 'border-box' }}
+                    />
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <button 

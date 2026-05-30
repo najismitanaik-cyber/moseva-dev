@@ -144,6 +144,21 @@ exports.toggleUserActive = catchAsync(async (req, res) => {
   res.json({ success: true, data: user, message: `User ${user.isActive ? 'activated' : 'deactivated'} successfully` });
 });
 
+exports.toggleUserVerify = catchAsync(async (req, res) => {
+  const { userId } = req.params;
+  
+  const user = await User.findByPk(userId);
+  if (!user) throw new ApiError(404, 'NOT_FOUND', 'User not found');
+
+  // Prevent modifying superadmin
+  if (user.role === 'superadmin') {
+    throw new ApiError(403, 'FORBIDDEN', 'Cannot modify superadmin verification');
+  }
+
+  await user.update({ isVerified: !user.isVerified });
+  res.json({ success: true, data: user, message: `User verification status toggled to ${user.isVerified} successfully` });
+});
+
 // ─── JOB MANAGEMENT ─────────────────────────────────────────
 exports.getAllJobs = catchAsync(async (req, res) => {
   const { status, search, page = 1, limit = 20 } = req.query;

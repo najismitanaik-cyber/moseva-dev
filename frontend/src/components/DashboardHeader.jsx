@@ -110,15 +110,8 @@ export default function DashboardHeader({ setActiveTab }) {
       {/* Right Header Controls */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
         
-        {/* Quick Switch role badge for mobile screen triggers */}
+        {/* Read-only role badge */}
         <span 
-          onClick={() => {
-            if (user?.role === 'superadmin' || user?.role === 'admin' || user?.role === 'steward') {
-              roleSwitcher('patron');
-            } else {
-              roleSwitcher(isPatron ? 'service_partner' : 'patron');
-            }
-          }}
           style={{
             background: badgeStyle.background,
             color: badgeStyle.color,
@@ -127,12 +120,12 @@ export default function DashboardHeader({ setActiveTab }) {
             borderRadius: '8px',
             fontSize: '0.75rem',
             fontWeight: '700',
-            padding: '4px 8px',
-            cursor: 'pointer'
+            padding: '4px 10px',
+            userSelect: 'none'
           }}
           className="quick-role-switch-badge"
         >
-          Role: {badgeStyle.label}
+          Workspace: {badgeStyle.label}
         </span>
 
         {/* Shopping Cart Icon (Customer) or Online status bullet (Worker) */}
