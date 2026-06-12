@@ -5,6 +5,8 @@ const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const ApiError = require('../utils/ApiError');
+const logger = require('../utils/logger');
+const firebaseConfig = require('../config/firebase');
 const emailService = require('./email.service'); // placeholder, can be a noop for now
 
 class AuthService {
@@ -76,10 +78,14 @@ class AuthService {
     try {
       const ticket = await client.verifyIdToken({
         idToken,
-        audience: process.env.GOOGLE_CLIENT_ID,
+        audience: [
+          process.env.GOOGLE_CLIENT_ID,
+          '26546701853-9jmaakb13lvud8jdmkv36cfruk9e9edf.apps.googleusercontent.com'
+                  ].filter(Boolean),
       });
       payload = ticket.getPayload();
     } catch (err) {
+      logger.error('Google token verification failed:', err);
       throw new ApiError(401, 'GOOGLE_AUTH_FAILED', 'Google token verification failed. Please try again.');
     }
 
@@ -111,6 +117,88 @@ class AuthService {
         authProvider: 'google',
         googleId
       });
+    }
+
+    if (!user.isActive) {
+      throw new ApiError(403, 'USER_INACTIVE', 'Account is deactivated');
+    }
+
+    const tokens = await this.generateTokens(user);
+    return { user, ...tokens };
+  }
+
+  async firebaseLogin(idToken, role = 'patron') {
+    let payload;
+
+    try {
+      payload = await firebaseConfig.admin.auth().verifyIdToken(idToken);
+    } catch (err) {
+      logger.error('Firebase token verification error:', err);
+      throw new ApiError(401, 'GOOGLE_AUTH_FAILED', 'Firebase token verification failed. Please try again.');
+    }
+
+    const uid = payload.uid;
+    const email = payload.email;
+    const phoneNumber = payload.phone_number;
+    const name = payload.name || payload.displayName;
+    const picture = payload.picture;
+    const emailVerified = payload.email_verified;
+    const provider = payload.firebase?.sign_in_provider || 'google.com';
+
+    let user;
+
+    if (provider === 'phone' || phoneNumber) {
+      // Phone Authentication path
+      user = await User.findOne({ where: { phone: phoneNumber } });
+      
+      if (!user) {
+        // Create new phone-based user. Generate a placeholder email because of PostgreSQL constraint.
+        const cleanPhone = phoneNumber.replace('+', '');
+        const placeholderEmail = `phone_${cleanPhone}@moseva.in`;
+        const username = `user_${cleanPhone}_${crypto.randomBytes(2).toString('hex')}`;
+        
+        user = await User.create({
+          username,
+          email: placeholderEmail,
+          phone: phoneNumber,
+          passwordHash: crypto.randomBytes(16).toString('hex'), // Random password
+          role,
+          firstName: name ? name.split(' ')[0] : 'Phone',
+          lastName: name ? name.split(' ').slice(1).join(' ') : 'User',
+          avatarUrl: picture || null,
+          isVerified: true, // Phone verified by Firebase OTP
+          authProvider: 'google',
+          googleId: uid
+        });
+      }
+    } else {
+      // Google Authentication path (uses email)
+      user = await User.findOne({ where: { email } });
+
+      if (user) {
+        // Update googleId if not set
+        if (!user.googleId) {
+          await user.update({ googleId: uid, authProvider: 'google' });
+        }
+        if (!user.avatarUrl && picture) {
+          await user.update({ avatarUrl: picture });
+        }
+      } else {
+        // Create a new user from Google profile
+        const username = `user_${crypto.randomBytes(4).toString('hex')}`;
+        user = await User.create({
+          username,
+          email,
+          passwordHash: crypto.randomBytes(16).toString('hex'),
+          role,
+          firstName: name ? name.split(' ')[0] : null,
+          lastName: name ? name.split(' ').slice(1).join(' ') : null,
+          avatarUrl: picture,
+          isVerified: !!emailVerified,
+          authProvider: 'google',
+          googleId: uid
+        });
+      }
     }
 
     if (!user.isActive) {

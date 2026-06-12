@@ -1,5 +1,5 @@
 // src/controllers/booking.controller.js
-const { Booking, Job, User } = require('../models');
+const { Booking, Job, User, Category, Notification } = require('../models');
 const { Op } = require('sequelize');
 const catchAsync = require('../utils/catchAsync');
 const ApiError = require('../utils/ApiError');
@@ -20,7 +20,14 @@ exports.getBookings = catchAsync(async (req, res) => {
   const bookings = await Booking.findAll({
     where: whereClause,
     include: [
-      { model: Job, as: 'job', attributes: ['jobId', 'title', 'status', 'budgetMin', 'budgetMax'] },
+      {
+        model: Job,
+        as: 'job',
+        attributes: ['jobId', 'title', 'status', 'budgetMin', 'budgetMax', 'location', 'deadline'],
+        include: [
+          { model: Category, as: 'category', attributes: ['categoryId', 'name'] }
+        ]
+      },
       { model: User, as: 'patron', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] },
       { model: User, as: 'servicePartner', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] }
     ],
@@ -38,7 +45,13 @@ exports.getBookingById = catchAsync(async (req, res) => {
 
   const booking = await Booking.findByPk(bookingId, {
     include: [
-      { model: Job, as: 'job' },
+      {
+        model: Job,
+        as: 'job',
+        include: [
+          { model: Category, as: 'category', attributes: ['categoryId', 'name'] }
+        ]
+      },
       { model: User, as: 'patron', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] },
       { model: User, as: 'servicePartner', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] }
     ]
@@ -107,19 +120,53 @@ exports.createBooking = catchAsync(async (req, res) => {
     proposalText,
     proposedPrice,
     proposedTimeline,
-    status: isPatron ? 'accepted' : 'pending',
-    startDate: isPatron ? new Date() : null
+    status: 'pending',
+    startDate: null
   });
 
-  // If patron directly accepted/assigned, mark job in_progress
+  // Create real-time notification records in database
   if (isPatron) {
-    await Job.update({ status: 'in_progress' }, { where: { jobId } });
+    const patronUser = await User.findByPk(job.patronId);
+    await Notification.create({
+      userId: partnerId,
+      type: 'booking_received',
+      title: 'New Booking Request',
+      message: `You have received a new direct booking request from ${patronUser ? patronUser.firstName : 'a customer'} for "${job.title}".`,
+      entityType: 'booking',
+      entityId: booking.bookingId,
+      actionUrl: `/worker/dashboard`
+    });
+  } else {
+    const partnerUser = await User.findByPk(partnerId);
+    await Notification.create({
+      userId: job.patronId,
+      type: 'booking_received',
+      title: 'New Proposal Received',
+      message: `${partnerUser ? partnerUser.firstName : 'A service partner'} has applied for your job post: "${job.title}".`,
+      entityType: 'booking',
+      entityId: booking.bookingId,
+      actionUrl: `/customer/bookings`
+    });
   }
 
-  res.status(201).json({ success: true, data: booking });
+  const fullBooking = await Booking.findByPk(booking.bookingId, {
+    include: [
+      {
+        model: Job,
+        as: 'job',
+        include: [
+          { model: Category, as: 'category', attributes: ['categoryId', 'name'] }
+        ]
+      },
+      { model: User, as: 'patron', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] },
+      { model: User, as: 'servicePartner', attributes: ['userId', 'username', 'avatarUrl', 'firstName', 'lastName'] }
+    ]
+  });
+
+  res.status(201).json({ success: true, data: fullBooking });
 });
 
-// Patron Owner: Accept application
+// Accept booking application or request
 exports.acceptBooking = catchAsync(async (req, res) => {
   const { bookingId } = req.params;
   const booking = await Booking.findByPk(bookingId);
@@ -128,8 +175,17 @@ exports.acceptBooking = catchAsync(async (req, res) => {
     throw new ApiError(404, 'BOOKING_NOT_FOUND', 'Booking not found');
   }
 
-  if (booking.patronId !== req.user.userId) {
+  const isPatron = req.user.role === 'patron';
+  const isPartner = req.user.role === 'service_partner';
+
+  if (isPatron && booking.patronId !== req.user.userId) {
     throw new ApiError(403, 'FORBIDDEN', 'You do not own the job associated with this booking');
+  }
+  if (isPartner && booking.servicePartnerId !== req.user.userId) {
+    throw new ApiError(403, 'FORBIDDEN', 'You are not assigned to this booking');
+  }
+  if (!isPatron && !isPartner && req.user.role !== 'steward') {
+    throw new ApiError(403, 'FORBIDDEN', 'Access denied to accept this booking');
   }
 
   if (booking.status !== 'pending') {
@@ -157,7 +213,35 @@ exports.acceptBooking = catchAsync(async (req, res) => {
     }
   );
 
-  res.json({ success: true, message: 'Application accepted successfully', data: booking });
+  // Create notifications
+  const senderUser = await User.findByPk(req.user.userId);
+  const job = await Job.findByPk(booking.jobId);
+
+  if (isPatron) {
+    // Notify the service partner
+    await Notification.create({
+      userId: booking.servicePartnerId,
+      type: 'booking_accepted',
+      title: 'Proposal Accepted',
+      message: `Your proposal for the job "${job.title}" has been accepted by ${senderUser ? senderUser.firstName : 'the customer'}.`,
+      entityType: 'booking',
+      entityId: bookingId,
+      actionUrl: `/worker/dashboard`
+    });
+  } else if (isPartner) {
+    // Notify the patron
+    await Notification.create({
+      userId: booking.patronId,
+      type: 'booking_accepted',
+      title: 'Booking Request Accepted',
+      message: `${senderUser ? senderUser.firstName : 'The service partner'} has accepted your direct booking request for "${job.title}".`,
+      entityType: 'booking',
+      entityId: bookingId,
+      actionUrl: `/customer/bookings`
+    });
+  }
+
+  res.json({ success: true, message: 'Booking accepted successfully', data: booking });
 });
 
 // Patron Owner: Reject application
@@ -178,6 +262,20 @@ exports.rejectBooking = catchAsync(async (req, res) => {
   }
 
   await booking.update({ status: 'rejected' });
+
+  // Create notification for service partner
+  const job = await Job.findByPk(booking.jobId);
+  const patronUser = await User.findByPk(booking.patronId);
+  await Notification.create({
+    userId: booking.servicePartnerId,
+    type: 'system',
+    title: 'Proposal Declined',
+    message: `Your proposal for the job "${job.title}" was declined by ${patronUser ? patronUser.firstName : 'the customer'}.`,
+    entityType: 'booking',
+    entityId: bookingId,
+    actionUrl: `/worker/dashboard`
+  });
+
   res.json({ success: true, message: 'Application rejected successfully', data: booking });
 });
 
@@ -206,6 +304,22 @@ exports.completeBooking = catchAsync(async (req, res) => {
 
   // Set job to completed
   await Job.update({ status: 'completed' }, { where: { jobId: booking.jobId } });
+
+  // Create notification for the other party
+  const senderUser = await User.findByPk(req.user.userId);
+  const job = await Job.findByPk(booking.jobId);
+  const recipientId = req.user.userId === booking.patronId ? booking.servicePartnerId : booking.patronId;
+  const isPatron = req.user.userId === booking.patronId;
+
+  await Notification.create({
+    userId: recipientId,
+    type: 'system',
+    title: 'Booking Completed',
+    message: `The booking for "${job.title}" has been marked completed by ${senderUser ? senderUser.firstName : 'the other party'}.`,
+    entityType: 'booking',
+    entityId: bookingId,
+    actionUrl: isPatron ? `/worker/dashboard` : `/customer/bookings`
+  });
 
   res.json({ success: true, message: 'Booking completed successfully', data: booking });
 });
@@ -239,6 +353,24 @@ exports.cancelBooking = catchAsync(async (req, res) => {
   // If the booking was accepted and in progress, revert the job status back to approved
   if (booking.status === 'accepted') {
     await Job.update({ status: 'approved' }, { where: { jobId: booking.jobId } });
+  }
+
+  // Create notification for the other party (if cancelled by patron or partner)
+  if (booking.patronId === req.user.userId || booking.servicePartnerId === req.user.userId) {
+    const senderUser = await User.findByPk(req.user.userId);
+    const job = await Job.findByPk(booking.jobId);
+    const recipientId = req.user.userId === booking.patronId ? booking.servicePartnerId : booking.patronId;
+    const isPatron = req.user.userId === booking.patronId;
+
+    await Notification.create({
+      userId: recipientId,
+      type: 'system',
+      title: 'Booking Cancelled',
+      message: `The booking for "${job.title}" has been cancelled by ${senderUser ? senderUser.firstName : 'the other party'}. Reason: ${cancellationReason || 'No reason specified'}`,
+      entityType: 'booking',
+      entityId: bookingId,
+      actionUrl: isPatron ? `/worker/dashboard` : `/customer/bookings`
+    });
   }
 
   res.json({ success: true, message: 'Booking cancelled successfully', data: booking });

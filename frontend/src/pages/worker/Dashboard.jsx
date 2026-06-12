@@ -51,8 +51,49 @@ export default function WorkerDashboard() {
 
   // Dynamic Metrics Calculations
   const completedJobs = bookings.filter(b => b.status === 'completed');
-  const todayEarningsVal = completedJobs.reduce((sum, b) => sum + parseFloat(b.proposedPrice || 0), 0);
-  const monthlyEarningsVal = completedJobs.reduce((sum, b) => sum + parseFloat(b.proposedPrice || 0), 0);
+
+  // Compute last 7 calendar days statistics for the curve
+  const days = [];
+  const earningsPerDay = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    d.setHours(0, 0, 0, 0);
+    days.push(d);
+
+    const nextDay = new Date(d);
+    nextDay.setDate(nextDay.getDate() + 1);
+
+    const dayEarnings = completedJobs
+      .filter(b => {
+        const bDate = new Date(b.updated_at || b.createdAt);
+        return bDate >= d && bDate < nextDay;
+      })
+      .reduce((sum, b) => sum + parseFloat(b.proposedPrice || 0), 0);
+    earningsPerDay.push(dayEarnings);
+  }
+
+  const todayEarningsVal = earningsPerDay[6];
+
+  const currentMonth = new Date().getMonth();
+  const currentYear = new Date().getFullYear();
+  const monthlyEarningsVal = completedJobs
+    .filter(b => {
+      const d = new Date(b.updated_at || b.createdAt);
+      return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
+    })
+    .reduce((sum, b) => sum + parseFloat(b.proposedPrice || 0), 0);
+
+  // Chart rendering math
+  const maxVal = Math.max(100, ...earningsPerDay);
+  const chartPoints = earningsPerDay.map((val, i) => {
+    const x = i * 50;
+    const y = 140 - (val / maxVal) * 120;
+    return `${x},${y}`;
+  });
+  const linePath = `M ${chartPoints.join(' L ')}`;
+  const areaPath = chartPoints.length > 0 ? `${linePath} L 300,150 L 0,150 Z` : '';
+  const dayLabels = days.map(d => d.toLocaleDateString('en-US', { weekday: 'short' }));
 
   const metricCards = [
     { title: "Today's Earnings", val: `₹${todayEarningsVal.toLocaleString()}`, color: "#FF6B00", icon: "💵" },
@@ -227,36 +268,53 @@ export default function WorkerDashboard() {
         <div style={{ background: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '24px', padding: '1.75rem', textAlign: 'left' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1rem' }}>
             <div>
-              <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block', fontWeight: '700', textTransform: 'uppercase' }}>Earnings Overview</span>
-              <h3 style={{ fontSize: '1.8rem', color: '#FF6B00', margin: '2px 0 0 0', fontWeight: '800', fontFamily: 'var(--font-display)' }}>₹{monthlyEarningsVal.toLocaleString()}</h3>
+              <span style={{ fontSize: '0.75rem', color: '#64748B', display: 'block', fontWeight: '700', textTransform: 'uppercase' }}>Weekly Earnings Overview</span>
+              <h3 style={{ fontSize: '1.8rem', color: '#FF6B00', margin: '2px 0 0 0', fontWeight: '800', fontFamily: 'var(--font-display)' }}>
+                ₹{earningsPerDay.reduce((sum, val) => sum + val, 0).toLocaleString()}
+              </h3>
               <span style={{ fontSize: '0.65rem', color: '#10B981', fontWeight: '700' }}>Live update feed</span>
             </div>
-            <span style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', fontSize: '0.65rem', padding: '4px 10px', borderRadius: '8px', fontWeight: '700', color: '#475569', cursor: 'pointer' }} onClick={() => navigate('/worker/earnings')}>This Month ▾</span>
+            <span style={{ background: '#F1F5F9', border: '1px solid #CBD5E1', fontSize: '0.65rem', padding: '4px 10px', borderRadius: '8px', fontWeight: '700', color: '#475569', cursor: 'pointer' }} onClick={() => navigate('/worker/earnings')}>Weekly Growth ▾</span>
           </div>
 
-          {/* Line chart mock visualization exactly like the mockup */}
+          {/* Line chart dynamic visualization */}
           <div style={{ position: 'relative', height: '180px', borderBottom: '2px solid #CBD5E1', borderLeft: '2px solid #CBD5E1', margin: '2rem 1rem 1rem 2rem', padding: '10px' }}>
-            
-            {/* Custom SVG line representing mockup graph */}
-            <svg width="100%" height="100%" viewBox="0 0 300 150" style={{ overflow: 'visible' }}>
-              <defs>
-                <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#FF6B00" stopOpacity="0.25" />
-                  <stop offset="100%" stopColor="#FF6B00" stopOpacity="0.0" />
-                </linearGradient>
-              </defs>
-              <path d="M 0 130 L 75 100 L 150 40 L 225 80 L 300 10" fill="none" stroke="#FF6B00" strokeWidth="4" />
-              <path d="M 0 130 L 75 100 L 150 40 L 225 80 L 300 10 L 300 150 L 0 150 Z" fill="url(#chartGlow)" />
-              <circle cx="150" cy="40" r="5" fill="#FF6B00" />
-              <circle cx="300" cy="10" r="5" fill="#FF6B00" />
-            </svg>
+            {completedJobs.length > 0 ? (
+              <>
+                {/* Custom SVG line representing actual graph data */}
+                <svg width="100%" height="100%" viewBox="0 0 300 150" style={{ overflow: 'visible' }}>
+                  <defs>
+                    <linearGradient id="chartGlow" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#FF6B00" stopOpacity="0.25" />
+                      <stop offset="100%" stopColor="#FF6B00" stopOpacity="0.0" />
+                    </linearGradient>
+                  </defs>
+                  <path d={areaPath} fill="url(#chartGlow)" />
+                  <path d={linePath} fill="none" stroke="#FF6B00" strokeWidth="4" />
+                  
+                  {chartPoints.map((pt, idx) => {
+                    const [cx, cy] = pt.split(',');
+                    return (
+                      <circle key={`pt-${idx}`} cx={cx} cy={cy} r="4" fill="#FF6B00" stroke="#ffffff" strokeWidth="1.5" />
+                    );
+                  })}
+                </svg>
 
-            {/* Labels */}
-            <span style={{ position: 'absolute', bottom: '-22px', left: '0%', fontSize: '0.6rem', color: '#64748B' }}>1 May</span>
-            <span style={{ position: 'absolute', bottom: '-22px', left: '33%', fontSize: '0.6rem', color: '#64748B' }}>10 May</span>
-            <span style={{ position: 'absolute', bottom: '-22px', left: '66%', fontSize: '0.6rem', color: '#64748B' }}>20 May</span>
-            <span style={{ position: 'absolute', bottom: '-22px', left: '92%', fontSize: '0.6rem', color: '#64748B' }}>31 May</span>
-
+                {/* Day labels */}
+                {dayLabels.map((lbl, idx) => {
+                  const pct = `${(idx / 6) * 92}%`;
+                  return (
+                    <span key={idx} style={{ position: 'absolute', bottom: '-22px', left: pct, fontSize: '0.6rem', color: '#64748B', fontWeight: '700' }}>
+                      {lbl}
+                    </span>
+                  );
+                })}
+              </>
+            ) : (
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#94A3B8', fontSize: '0.85rem' }}>
+                No completed earnings recorded this week
+              </div>
+            )}
           </div>
         </div>
 

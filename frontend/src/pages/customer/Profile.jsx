@@ -25,11 +25,11 @@ export default function CustomerProfile() {
 
   const menuItems = [
     { label: 'My Bookings', icon: '📅', action: () => navigate('/customer/bookings') },
-    { label: 'Saved Addresses', icon: '📍', action: () => alert('Mock Saved Addresses Loaded: 1. Sector 15 Noida') },
-    { label: 'Payment Methods', icon: '💳', action: () => alert('Secured Cards: Visa ending in 4021') },
-    { label: 'Wallet', icon: '💵', action: () => alert('Wallet Balance: ₹1,250. Razorpay transaction system active.') },
+    { label: 'Saved Addresses', icon: '📍', action: () => alert('Saved Addresses can be managed in the header location dropdown.') },
+    { label: 'Payment Methods', icon: '💳', action: () => alert('Payment Methods - Coming Soon (Payments are not yet enabled in this release)') },
+    { label: 'Wallet', icon: '💵', action: () => alert('Wallet & Payments - Coming Soon (Payments are not yet enabled in this release)') },
     { label: 'Notifications', icon: '🔔', action: () => navigate('/customer/notifications') },
-    { label: 'Settings', icon: '⚙️', action: () => alert('Telemetry diagnostics & notification controls operational.') },
+    { label: 'Settings', icon: '⚙️', action: () => alert('Settings - Coming Soon') },
     { label: 'Help & Support', icon: '💬', action: () => navigate('/customer/support') },
     { label: 'Logout', icon: '🚪', action: handleLogout }
   ];

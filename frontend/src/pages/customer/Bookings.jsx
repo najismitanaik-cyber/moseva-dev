@@ -131,7 +131,11 @@ export default function CustomerBookings() {
               </div>
 
               <div style={{ background: '#F8FAFC', padding: '0.85rem', borderRadius: '12px', border: '1px solid #E2E8F0', fontSize: '0.75rem', display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                <div><strong>Appointment Date:</strong> {b.job?.deadline || 'May 25, 2026'}</div>
+                <div><strong>Appointment Date:</strong> {b.job?.deadline || 'May 25, 2026'}{(() => {
+                  const desc = b.job?.description || '';
+                  const match = desc.match(/Time Slot:\s*([^.]+)/i);
+                  return match ? ` • ${match[1].trim()}` : '';
+                })()}</div>
                 <div><strong>Service Address:</strong> {b.job?.location || 'Sector 15, Noida'}</div>
                 <div><strong>Amount Paid:</strong> ₹{b.proposedPrice} (Flat estimated)</div>
               </div>

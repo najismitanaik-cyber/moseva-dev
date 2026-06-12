@@ -198,8 +198,8 @@ export default function NavBar() {
               )}
             </div>
 
-            <span className="badge badge-success" style={{ textTransform: 'capitalize', fontSize: '0.75rem' }}>
-              {user?.role?.replace('_', ' ')}
+            <span className="badge badge-success" style={{ textTransform: 'none', fontSize: '0.75rem' }}>
+              Current Role: {user?.role}
             </span>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
               {user?.avatarUrl ? (

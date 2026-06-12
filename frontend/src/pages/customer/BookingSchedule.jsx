@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { createBooking, fetchBookings } from '../../store/slices/bookingSlice';
 import { createJob } from '../../store/slices/jobSlice';
@@ -23,13 +23,39 @@ export default function BookingSchedule() {
 
   const initialSlot = location.state?.slot || '11:00 AM';
 
+  const { user } = useSelector((state) => state.auth);
+
   // Booking states
-  const [selectedDate, setSelectedDate] = useState('2026-05-28');
+  const [selectedDate, setSelectedDate] = useState(new Date().toISOString().split('T')[0]);
   const [selectedSlot, setSelectedSlot] = useState(initialSlot);
-  const [addressInput, setAddressInput] = useState('Sector 15, Noida, Uttar Pradesh');
+  const [addressInput, setAddressInput] = useState(
+    localStorage.getItem('currentLocation') || 'Sector 15, Noida, Uttar Pradesh'
+  );
   const [instructions, setInstructions] = useState('');
   const [loading, setLoading] = useState(false);
   const [resolvedCategoryId, setResolvedCategoryId] = useState('');
+
+  useEffect(() => {
+    api.get('/addresses')
+      .then(res => {
+        const list = res.data.data || [];
+        const active = list.find(a => a.isSelected);
+        if (active) {
+          const text = `${active.addressLine}, ${active.area}, ${active.city} - ${active.pincode}`;
+          setAddressInput(text);
+          localStorage.setItem('currentLocation', text);
+        } else if (user?.address) {
+          setAddressInput(user.address);
+        }
+      })
+      .catch(err => {
+        console.error('Failed to load active address', err);
+        const stored = localStorage.getItem('currentLocation');
+        if (stored) {
+          setAddressInput(stored);
+        }
+      });
+  }, [user]);
 
   const timeSlots = ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM', '06:00 PM'];
 
@@ -181,6 +207,7 @@ export default function BookingSchedule() {
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
               required
+              min={new Date().toISOString().split('T')[0]}
               style={{
                 width: '100%',
                 padding: '0.75rem 1rem',

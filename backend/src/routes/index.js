@@ -14,6 +14,7 @@ const notificationRoutes = require('./notification.routes');
 const adminRoutes = require('./admin.routes');
 const feedbackRoutes = require('./feedback.routes');
 const dpdpRoutes = require('./dpdp.routes');
+const addressRoutes = require('./address.routes');
 
 router.use('/auth', authRoutes);
 router.use('/categories', categoryRoutes);
@@ -26,5 +27,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/admin', adminRoutes);
 router.use('/feedback', feedbackRoutes);
 router.use('/dpdp', dpdpRoutes);
+router.use('/addresses', addressRoutes);
 
 module.exports = router;

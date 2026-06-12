@@ -63,11 +63,11 @@ export default function WorkerGigs() {
   // If a gig is selected, render the high fidelity mockup "Booking Details" screen
   if (selectedGig) {
     const b = selectedGig;
-    const clientName = b.patron?.firstName ? `${b.patron.firstName} ${b.patron.lastName || ''}` : "Ritika Sharma";
-    const clientPhone = b.patron?.phone || "+91 98765 43210";
-    const clientNote = b.proposalText || "Please focus on kitchen and bathroom. Clean thoroughly.";
-    const clientLocation = b.job?.location || "101, Giriraj Apt, Indore";
-    const serviceTitle = b.job?.title || "Deep Cleaning";
+    const clientName = b.patron?.firstName ? `${b.patron.firstName} ${b.patron.lastName || ''}`.trim() : `@${b.patron?.username || 'client'}`;
+    const clientPhone = b.patron?.phone || "Not declared";
+    const clientNote = b.proposalText || "No special requests specified.";
+    const clientLocation = b.job?.location || "Onsite Destination";
+    const serviceTitle = b.job?.title || "Household Service";
     const estPrice = b.proposedPrice || 299;
 
     return (
@@ -85,7 +85,9 @@ export default function WorkerGigs() {
             <h3 style={{ fontSize: '1.25rem', fontWeight: '900', color: '#0F172A', fontFamily: 'var(--font-display)', margin: 0 }}>
               Booking Details
             </h3>
-            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '600' }}>10 May 2026, 10:00 AM</span>
+            <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '600' }}>
+              {new Date(b.job?.deadline || b.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            </span>
           </div>
         </div>
 
@@ -103,8 +105,8 @@ export default function WorkerGigs() {
           {/* Avatar and Service details */}
           <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
             <img 
-              src="https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80" 
-              alt="Ritika"
+              src={b.patron?.avatarUrl || "https://images.unsplash.com/photo-1544005313-94ddf0286df2?auto=format&fit=crop&w=120&q=80"} 
+              alt="Client Avatar"
               style={{ width: '56px', height: '56px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #F97316' }}
             />
             <div style={{ flex: 1 }}>
@@ -114,13 +116,13 @@ export default function WorkerGigs() {
               <span style={{ fontSize: '0.8rem', color: '#64748B', fontWeight: '700', display: 'block' }}>
                 Client: {clientName}
               </span>
-              <span style={{ fontSize: '0.75rem', color: '#F97316', fontWeight: '700' }}>★ 4.9 Rating</span>
+              <span style={{ fontSize: '0.75rem', color: '#F97316', fontWeight: '700' }}>Phone: {clientPhone}</span>
             </div>
             <div style={{ textAlign: 'right' }}>
               <span style={{ fontSize: '1.35rem', fontWeight: '950', color: '#F97316', display: 'block', fontFamily: 'var(--font-display)' }}>
                 ₹{estPrice}
               </span>
-              <span style={{ fontSize: '#0.65rem', color: '#10B981', background: '#E6F4EA', padding: '2px 6px', borderRadius: '6px', fontWeight: '700' }}>
+              <span style={{ fontSize: '0.65rem', color: '#10B981', background: '#E6F4EA', padding: '2px 6px', borderRadius: '6px', fontWeight: '700' }}>
                 Allocated
               </span>
             </div>
@@ -158,7 +160,7 @@ export default function WorkerGigs() {
             <div style={{ display: 'flex', justifyContent: 'space-between', background: '#FFF7ED', border: '1px solid #FFD8A8', padding: '0.75rem 1rem', borderRadius: '12px' }}>
               <span style={{ fontSize: '0.8rem', fontWeight: '800', color: '#C2410C' }}>
                 {serviceStatus === 'upcoming' && '🕒 Awaiting Arrival Window'}
-                {serviceStatus === 'on_my_way' && '🛵 Partner is On The Way (Indore Transit)'}
+                {serviceStatus === 'on_my_way' && '🛵 Partner is On The Way (Active Transit)'}
                 {serviceStatus === 'arrived' && '🏠 Partner Arrived at Location'}
                 {serviceStatus === 'in_progress' && '⚡ Sanitation / Deep Clean In Progress'}
                 {serviceStatus === 'completed' && '✓ Service Completed successfully!'}
@@ -176,7 +178,7 @@ export default function WorkerGigs() {
             <button
               onClick={() => {
                 setServiceStatus('on_my_way');
-                alert("GPS route initiated! Transit active from Indore Center to " + clientLocation);
+                alert("GPS route initiated! Transit active to " + clientLocation);
               }}
               style={{
                 background: '#ffffff',

@@ -14,11 +14,14 @@ export default function BookingConfirmation() {
     // Load from Redux or fallback to localStorage
     const saved = localStorage.getItem('latestBooking');
     if (currentBooking) {
+      const desc = currentBooking.job?.description || '';
+      const match = desc.match(/Time Slot:\s*([^.]+)/i);
+      const parsedSlot = match ? match[1].trim() : '10:00 AM';
       setBookingDetails({
         booking: currentBooking,
         provider: currentBooking.servicePartner || { firstName: 'Vijay', lastName: 'Verma' },
         bookingDate: currentBooking.job?.deadline || new Date().toISOString().split('T')[0],
-        bookingTime: '10:00 AM', // Default slot
+        bookingTime: parsedSlot,
         bookingAddress: currentBooking.job?.location || 'Sector 15, Noida',
         serviceName: currentBooking.job?.category?.name || 'Deep Cleaning Service'
       });
@@ -31,22 +34,22 @@ export default function BookingConfirmation() {
           bookingDate: parsed.bookingDate,
           bookingTime: parsed.bookingTime,
           bookingAddress: parsed.bookingAddress,
-          serviceName: parsed.job?.title?.replace('Direct Booking: ', '') || 'Deep Cleaning Service'
+          serviceName: parsed.serviceName || 'Deep Cleaning Service'
         });
       } catch (e) {
         console.error('Error parsing saved booking details', e);
+        navigate('/customer/dashboard', { replace: true });
       }
+    } else {
+      navigate('/customer/dashboard', { replace: true });
     }
-  }, [currentBooking]);
+  }, [currentBooking, navigate]);
 
-  const details = bookingDetails || {
-    booking: { bookingId: 'B-MOCK9921', proposedPrice: 369.00 },
-    provider: { firstName: 'Vijay', lastName: 'Verma' },
-    bookingDate: new Date().toISOString().split('T')[0],
-    bookingTime: '10:00 AM',
-    bookingAddress: 'Flat 402, Sunshine Heights, Sector 15 Noida',
-    serviceName: 'Premium Deep Cleaning'
-  };
+  if (!bookingDetails) {
+    return null;
+  }
+
+  const details = bookingDetails;
 
   return (
     <div style={{

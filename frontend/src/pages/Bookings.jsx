@@ -220,6 +220,9 @@ export default function Bookings() {
                 const partnerName = b.servicePartner 
                   ? `${b.servicePartner.firstName || ''} ${b.servicePartner.lastName || ''}`.trim() 
                   : (isPatron ? 'Vijay Verma' : 'Client User');
+                const desc = b.job?.description || '';
+                const match = desc.match(/Time Slot:\s*([^.]+)/i);
+                const parsedSlot = match ? match[1].trim() : '10:00 AM';
                 
                 return (
                   <div key={b.bookingId} style={{
@@ -293,7 +296,7 @@ export default function Bookings() {
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span><strong>Date & Slot:</strong></span>
-                        <span style={{ color: '#0F172A', fontWeight: '700' }}>{b.job?.deadline || 'May 25, 2026'} • 10:00 AM</span>
+                        <span style={{ color: '#0F172A', fontWeight: '700' }}>{b.job?.deadline || 'May 25, 2026'} • {parsedSlot}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                         <span><strong>Destination:</strong></span>

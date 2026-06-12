@@ -10,6 +10,9 @@ router.use(authenticate, authenticate.authorize('admin', 'superadmin', 'steward'
 // Dashboard stats
 router.get('/dashboard', adminController.getDashboardStats);
 
+// Reports & financial analytics
+router.get('/reports', adminController.getReportsStats);
+
 // User management
 router.get('/users', adminController.getAllUsers);
 router.put('/users/:userId/role', adminController.updateUserRole);

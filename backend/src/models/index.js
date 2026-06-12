@@ -12,6 +12,7 @@ const RefreshToken = require('./RefreshToken');
 const Notification = require('./Notification');
 const Feedback = require('./Feedback');
 const DataRemovalRequest = require('./DataRemovalRequest');
+const Address = require('./Address');
 
 // --- Associations ---
 
@@ -95,6 +96,10 @@ Feedback.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 User.hasMany(DataRemovalRequest, { foreignKey: 'userId', as: 'dataRemovalRequests' });
 DataRemovalRequest.belongsTo(User, { foreignKey: 'userId', as: 'user' });
 
+// User <-> Address (One-to-Many)
+User.hasMany(Address, { foreignKey: 'userId', as: 'addresses' });
+Address.belongsTo(User, { foreignKey: 'userId', as: 'user' });
+
 module.exports = {
   sequelize,
   User,
@@ -107,5 +112,6 @@ module.exports = {
   RefreshToken,
   Notification,
   Feedback,
-  DataRemovalRequest
+  DataRemovalRequest,
+  Address
 };

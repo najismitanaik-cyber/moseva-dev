@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { updateLocalRole, logoutUser } from '../store/slices/authSlice';
+import api from '../services/api';
 
 export default function DashboardHeader({ setActiveTab }) {
   const dispatch = useDispatch();
@@ -42,6 +43,190 @@ export default function DashboardHeader({ setActiveTab }) {
   const [isOnline, setIsOnline] = useState(true);
   const [showProfileModal, setShowProfileModal] = useState(false);
 
+  const [addresses, setAddresses] = useState([]);
+  const [selectedAddress, setSelectedAddress] = useState(null);
+  const [currentLocationText, setCurrentLocationText] = useState(localStorage.getItem('currentLocation') || 'Noida, Sector 15');
+  const [showAddressModal, setShowAddressModal] = useState(false);
+  const [isLocating, setIsLocating] = useState(false);
+  const [showDropdown, setShowDropdown] = useState(false);
+
+  // Address form states
+  const [addrLabel, setAddrLabel] = useState('Home');
+  const [addrLine, setAddrLine] = useState('');
+  const [addrArea, setAddrArea] = useState('');
+  const [addrCity, setAddrCity] = useState('');
+  const [addrPincode, setAddrPincode] = useState('');
+  const [addrLat, setAddrLat] = useState(null);
+  const [addrLng, setAddrLng] = useState(null);
+
+  const fetchAddresses = async () => {
+    try {
+      const res = await api.get('/addresses');
+      const list = res.data.data || [];
+      setAddresses(list);
+      const active = list.find(a => a.isSelected);
+      if (active) {
+        setSelectedAddress(active);
+        const text = `${active.addressLine}, ${active.area}, ${active.city} - ${active.pincode}`;
+        setCurrentLocationText(text);
+        localStorage.setItem('currentLocation', text);
+        localStorage.setItem('selectedAddressId', active.addressId);
+        window.dispatchEvent(new Event('locationChanged'));
+      } else if (list.length > 0) {
+        setSelectedAddress(list[0]);
+        const text = `${list[0].addressLine}, ${list[0].area}, ${list[0].city} - ${list[0].pincode}`;
+        setCurrentLocationText(text);
+        localStorage.setItem('currentLocation', text);
+        localStorage.setItem('selectedAddressId', list[0].addressId);
+        window.dispatchEvent(new Event('locationChanged'));
+      }
+    } catch (err) {
+      console.error('Failed to load user addresses', err);
+    }
+  };
+
+  useEffect(() => {
+    fetchAddresses();
+  }, []);
+
+  useEffect(() => {
+    const handleEvent = () => {
+      setCurrentLocationText(localStorage.getItem('currentLocation') || 'Noida, Sector 15');
+      api.get('/addresses').then(res => {
+        const list = res.data.data || [];
+        setAddresses(list);
+        const active = list.find(a => a.isSelected);
+        if (active) {
+          setSelectedAddress(active);
+        }
+      }).catch(() => {});
+    };
+    window.addEventListener('locationChanged', handleEvent);
+    return () => window.removeEventListener('locationChanged', handleEvent);
+  }, []);
+
+  const handleSelectSavedAddress = async (addressId) => {
+    try {
+      const res = await api.post(`/addresses/${addressId}/select`);
+      const updated = res.data.data;
+      setSelectedAddress(updated);
+      const text = `${updated.addressLine}, ${updated.area}, ${updated.city} - ${updated.pincode}`;
+      setCurrentLocationText(text);
+      localStorage.setItem('currentLocation', text);
+      localStorage.setItem('selectedAddressId', updated.addressId);
+      window.dispatchEvent(new Event('locationChanged'));
+      
+      const listRes = await api.get('/addresses');
+      setAddresses(listRes.data.data || []);
+    } catch (err) {
+      console.error('Failed to select address', err);
+    }
+  };
+
+  const handleUseCurrentLocation = () => {
+    if (!navigator.geolocation) {
+      alert('Geolocation is not supported by your browser.');
+      setAddrLabel('Home');
+      setAddrLine('');
+      setAddrArea('');
+      setAddrCity('');
+      setAddrPincode('');
+      setShowAddressModal(true);
+      return;
+    }
+
+    setIsLocating(true);
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        setAddrLat(latitude);
+        setAddrLng(longitude);
+
+        try {
+          const response = await fetch(
+            `https://nominatim.openstreetmap.org/reverse?format=json&lat=${latitude}&lon=${longitude}&zoom=18&addressdetails=1`
+          );
+          const data = await response.json();
+
+          if (data && data.address) {
+            const city = data.address.city || data.address.town || data.address.village || data.address.state_district || '';
+            const area = data.address.suburb || data.address.neighbourhood || data.address.road || '';
+            const pincode = data.address.postcode || '';
+            
+            setAddrCity(city);
+            setAddrArea(area);
+            setAddrPincode(pincode);
+            setAddrLine(data.display_name || '');
+          } else {
+            setAddrCity('');
+            setAddrArea('');
+            setAddrPincode('');
+            setAddrLine('');
+          }
+        } catch (err) {
+          console.error('Reverse geocoding failed', err);
+          setAddrCity('');
+          setAddrArea('');
+          setAddrPincode('');
+          setAddrLine('');
+        } finally {
+          setIsLocating(false);
+          setAddrLabel('Home');
+          setShowAddressModal(true);
+        }
+      },
+      (error) => {
+        console.warn('Geolocation permission denied or failed:', error);
+        setIsLocating(false);
+        setAddrLabel('Home');
+        setAddrLine('');
+        setAddrArea('');
+        setAddrCity('');
+        setAddrPincode('');
+        setAddrLat(null);
+        setAddrLng(null);
+        setShowAddressModal(true);
+      },
+      { timeout: 8000 }
+    );
+  };
+
+  const handleAddAddressSubmit = async (e) => {
+    e.preventDefault();
+    if (!addrLine.trim() || !addrArea.trim() || !addrCity.trim() || !addrPincode.trim()) {
+      alert('Please fill out all address fields.');
+      return;
+    }
+
+    try {
+      const res = await api.post('/addresses', {
+        label: addrLabel,
+        addressLine: addrLine.trim(),
+        area: addrArea.trim(),
+        city: addrCity.trim(),
+        pincode: addrPincode.trim(),
+        latitude: addrLat,
+        longitude: addrLng,
+        isSelected: true
+      });
+
+      const newAddress = res.data.data;
+      setSelectedAddress(newAddress);
+      const text = `${newAddress.addressLine}, ${newAddress.area}, ${newAddress.city} - ${newAddress.pincode}`;
+      setCurrentLocationText(text);
+      localStorage.setItem('currentLocation', text);
+      localStorage.setItem('selectedAddressId', newAddress.addressId);
+      window.dispatchEvent(new Event('locationChanged'));
+
+      fetchAddresses();
+      setShowAddressModal(false);
+    } catch (err) {
+      console.error('Failed to create address', err);
+      alert('Failed to save address.');
+    }
+  };
+
   const unreadNotificationsCount = notifications.filter(n => !n.isRead).length || 3;
 
   const roleSwitcher = (targetRole) => {
@@ -80,12 +265,179 @@ export default function DashboardHeader({ setActiveTab }) {
     }}>
       
       {/* Location Selector */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-        <span style={{ fontSize: '1rem' }}>📍</span>
-        <div>
-          <span style={{ fontSize: '0.65rem', color: '#64748B', display: 'block', fontWeight: '700', textTransform: 'uppercase' }}>Current Location</span>
-          <span style={{ fontSize: '0.85rem', fontWeight: '700', color: '#0F172A' }}>Noida, Uttar Pradesh ▾</span>
+      <div style={{ position: 'relative' }}>
+        <div 
+          onClick={() => setShowDropdown(!showDropdown)}
+          style={{ 
+            display: 'flex', 
+            alignItems: 'center', 
+            gap: '0.5rem',
+            cursor: 'pointer',
+            padding: '4px 8px',
+            borderRadius: '10px',
+            background: showDropdown ? '#F1F5F9' : 'transparent',
+            transition: 'background 0.2s ease'
+          }}
+        >
+          <span style={{ fontSize: '1.1rem' }}>
+            {selectedAddress?.label === 'Home' ? '🏠' : selectedAddress?.label === 'Office' ? '🏢' : '📍'}
+          </span>
+          <div style={{ textAlign: 'left' }}>
+            <span style={{ fontSize: '0.65rem', color: '#64748B', display: 'block', fontWeight: '700', textTransform: 'uppercase' }}>
+              Current Location ({selectedAddress?.label || 'Custom'})
+            </span>
+            <span style={{
+              fontSize: '0.85rem',
+              fontWeight: '700',
+              color: '#0F172A',
+              display: 'block',
+              maxWidth: '180px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap'
+            }}>
+              {selectedAddress ? `${selectedAddress.area}, ${selectedAddress.city}` : currentLocationText}
+            </span>
+          </div>
+          <span style={{ fontSize: '0.7rem', color: '#64748B' }}>▼</span>
         </div>
+
+        {/* Dropdown Menu */}
+        {showDropdown && (
+          <>
+            <div 
+              style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, zIndex: 98 }} 
+              onClick={() => setShowDropdown(false)} 
+            />
+            <div style={{
+              position: 'absolute',
+              top: '45px',
+              left: 0,
+              width: '280px',
+              background: '#ffffff',
+              border: '1px solid #E2E8F0',
+              borderRadius: '16px',
+              boxShadow: '0 10px 25px -5px rgba(15, 23, 42, 0.1)',
+              padding: '0.75rem',
+              zIndex: 99,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '0.5rem'
+            }}>
+              <button
+                onClick={() => {
+                  setShowDropdown(false);
+                  handleUseCurrentLocation();
+                }}
+                disabled={isLocating}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '0.5rem',
+                  width: '100%',
+                  padding: '0.6rem 0.75rem',
+                  background: '#EFF6FF',
+                  border: 'none',
+                  borderRadius: '10px',
+                  color: '#2563EB',
+                  fontSize: '0.8rem',
+                  fontWeight: '750',
+                  cursor: 'pointer',
+                  textAlign: 'left'
+                }}
+              >
+                <span>🎯</span>
+                {isLocating ? 'Detecting location...' : 'Use Current Location'}
+              </button>
+
+              <div style={{ borderTop: '1px solid #F1F5F9', margin: '4px 0' }} />
+
+              <span style={{ fontSize: '0.65rem', fontWeight: '800', color: '#94A3B8', textTransform: 'uppercase', paddingLeft: '0.5rem' }}>
+                Saved Addresses
+              </span>
+
+              {addresses.map((addr) => (
+                <div
+                  key={addr.addressId}
+                  onClick={() => {
+                    handleSelectSavedAddress(addr.addressId);
+                    setShowDropdown(false);
+                  }}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    padding: '0.5rem 0.75rem',
+                    borderRadius: '10px',
+                    cursor: 'pointer',
+                    background: addr.isSelected ? '#F8FAFC' : 'transparent',
+                    border: addr.isSelected ? '1px solid #E2E8F0' : '1px solid transparent'
+                  }}
+                  onMouseOver={(e) => { if (!addr.isSelected) e.currentTarget.style.background = '#F8FAFC'; }}
+                  onMouseOut={(e) => { if (!addr.isSelected) e.currentTarget.style.background = 'transparent'; }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', minWidth: 0 }}>
+                    <span style={{ fontSize: '1rem' }}>
+                      {addr.label === 'Home' ? '🏠' : addr.label === 'Office' ? '🏢' : '📍'}
+                    </span>
+                    <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: '700', color: '#1E293B' }}>{addr.label}</span>
+                      <span style={{
+                        fontSize: '0.65rem',
+                        color: '#64748B',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap'
+                      }}>
+                        {addr.addressLine}, {addr.area}
+                      </span>
+                    </div>
+                  </div>
+                  {addr.isSelected && <span style={{ color: '#2563EB', fontSize: '0.8rem', fontWeight: 'bold' }}>✓</span>}
+                </div>
+              ))}
+
+              {addresses.length === 0 && (
+                <span style={{ fontSize: '0.75rem', color: '#64748B', textAlign: 'center', display: 'block', padding: '0.5rem 0' }}>
+                  No saved addresses yet.
+                </span>
+              )}
+
+              <div style={{ borderTop: '1px solid #F1F5F9', margin: '4px 0' }} />
+
+              <button
+                onClick={() => {
+                  setShowDropdown(false);
+                  setAddrLabel('Home');
+                  setAddrLine('');
+                  setAddrArea('');
+                  setAddrCity('');
+                  setAddrPincode('');
+                  setAddrLat(null);
+                  setAddrLng(null);
+                  setShowAddressModal(true);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '0.5rem',
+                  width: '100%',
+                  padding: '0.6rem',
+                  background: '#ffffff',
+                  border: '1px dashed #CBD5E1',
+                  borderRadius: '10px',
+                  color: '#475569',
+                  fontSize: '0.8rem',
+                  fontWeight: '700',
+                  cursor: 'pointer'
+                }}
+              >
+                <span>➕</span> Add New Address
+              </button>
+            </div>
+          </>
+        )}
       </div>
 
       {/* Search bar */}
@@ -125,7 +477,7 @@ export default function DashboardHeader({ setActiveTab }) {
           }}
           className="quick-role-switch-badge"
         >
-          Workspace: {badgeStyle.label}
+          Workspace: {badgeStyle.label} (Current Role: {user?.role})
         </span>
 
         {/* Shopping Cart Icon (Customer) or Online status bullet (Worker) */}
@@ -419,6 +771,190 @@ export default function DashboardHeader({ setActiveTab }) {
               </button>
             </div>
 
+          </div>
+        </div>
+      )}
+
+      {/* Address Management Modal */}
+      {showAddressModal && (
+        <div style={{
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          background: 'rgba(15, 23, 42, 0.45)',
+          backdropFilter: 'blur(8px)',
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 100000,
+          padding: '1.5rem'
+        }} onClick={() => setShowAddressModal(false)}>
+          <div style={{
+            maxWidth: '450px',
+            width: '100%',
+            background: '#ffffff',
+            border: '1px solid #E2E8F0',
+            borderRadius: '24px',
+            boxShadow: '0 20px 40px -15px rgba(0,0,0,0.15)',
+            padding: '2rem',
+            position: 'relative'
+          }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={{ fontSize: '1.25rem', fontWeight: '850', color: '#0F172A', margin: '0 0 0.5rem 0', fontFamily: 'var(--font-display)' }}>
+              Add Delivery Address
+            </h3>
+            <p style={{ fontSize: '0.8rem', color: '#64748B', margin: '0 0 1.5rem 0' }}>
+              Save this address to your profile for faster checkout and accurate service matching.
+            </p>
+            
+            <form onSubmit={handleAddAddressSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: '700', color: '#475569' }}>Address Label</label>
+                <div style={{ display: 'flex', gap: '0.5rem' }}>
+                  {['Home', 'Office', 'Other'].map((label) => (
+                    <button
+                      key={label}
+                      type="button"
+                      onClick={() => setAddrLabel(label)}
+                      style={{
+                        flex: 1,
+                        padding: '0.5rem',
+                        borderRadius: '10px',
+                        border: '1px solid',
+                        borderColor: addrLabel === label ? '#2563EB' : '#E2E8F0',
+                        background: addrLabel === label ? '#EFF6FF' : '#ffffff',
+                        color: addrLabel === label ? '#2563EB' : '#475569',
+                        fontSize: '0.8rem',
+                        fontWeight: '700',
+                        cursor: 'pointer',
+                        transition: 'all 0.15s'
+                      }}
+                    >
+                      {label === 'Home' ? '🏠 Home' : label === 'Office' ? '🏢 Office' : '📍 Other'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: '700', color: '#475569' }}>Flat / House No. / Building / Street</label>
+                <input 
+                  type="text" 
+                  placeholder="E.g. Flat 404, Silicon Towers" 
+                  value={addrLine}
+                  onChange={(e) => setAddrLine(e.target.value)}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '12px',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: '700', color: '#475569' }}>Sector / Area</label>
+                  <input 
+                    type="text" 
+                    placeholder="E.g. Sector 62" 
+                    value={addrArea}
+                    onChange={(e) => setAddrArea(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem 1rem',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '12px',
+                      fontSize: '0.9rem',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                  <label style={{ fontSize: '0.75rem', fontWeight: '700', color: '#475569' }}>Pincode</label>
+                  <input 
+                    type="text" 
+                    placeholder="E.g. 201301" 
+                    value={addrPincode}
+                    onChange={(e) => setAddrPincode(e.target.value)}
+                    required
+                    style={{
+                      width: '100%',
+                      padding: '0.75rem 1rem',
+                      border: '1px solid #CBD5E1',
+                      borderRadius: '12px',
+                      fontSize: '0.9rem',
+                      outline: 'none',
+                      boxSizing: 'border-box'
+                    }}
+                  />
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+                <label style={{ fontSize: '0.75rem', fontWeight: '700', color: '#475569' }}>City / District</label>
+                <input 
+                  type="text" 
+                  placeholder="E.g. Noida" 
+                  value={addrCity}
+                  onChange={(e) => setAddrCity(e.target.value)}
+                  required
+                  style={{
+                    width: '100%',
+                    padding: '0.75rem 1rem',
+                    border: '1px solid #CBD5E1',
+                    borderRadius: '12px',
+                    fontSize: '0.9rem',
+                    outline: 'none',
+                    boxSizing: 'border-box'
+                  }}
+                />
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.75rem', marginTop: '1rem' }}>
+                <button 
+                  type="button" 
+                  onClick={() => setShowAddressModal(false)}
+                  style={{
+                    flex: 1,
+                    padding: '0.75rem',
+                    background: '#F1F5F9',
+                    border: '1px solid #E2E8F0',
+                    borderRadius: '12px',
+                    color: '#475569',
+                    fontSize: '0.85rem',
+                    fontWeight: '700',
+                    cursor: 'pointer'
+                  }}
+                >
+                  Cancel
+                </button>
+                <button 
+                  type="submit"
+                  style={{
+                    flex: 1,
+                    padding: '0.75rem',
+                    background: '#2563EB',
+                    border: 'none',
+                    borderRadius: '12px',
+                    color: '#ffffff',
+                    fontSize: '0.85rem',
+                    fontWeight: '850',
+                    cursor: 'pointer',
+                    boxShadow: '0 4px 12px rgba(37,99,235,0.2)'
+                  }}
+                >
+                  Save Address
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

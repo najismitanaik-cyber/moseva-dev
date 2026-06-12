@@ -6,42 +6,68 @@ const ApiError = require('../utils/ApiError');
 
 // ─── DASHBOARD STATS ─────────────────────────────────────────
 exports.getDashboardStats = catchAsync(async (req, res) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
   const [
-    totalUsers,
+    totalCustomers,
+    totalWorkers,
+    pendingWorkerApprovals,
     activeUsers,
-    totalJobs,
-    pendingJobs,
-    approvedJobs,
     totalBookings,
+    pendingBookings,
     completedBookings,
-    activeBookings,
-    totalComplaints,
-    openComplaints,
-    totalDpdpRequests,
-    pendingDpdpRequests,
-    usersByRole,
+    cancelledBookings,
+    totalRevenueRaw,
+    todayRevenueRaw,
+    monthlyRevenueRaw,
+    usersForChart,
+    bookingsForChart,
     recentUsers,
     recentJobs
   ] = await Promise.all([
-    User.count(),
+    User.count({ where: { role: 'patron' } }),
+    User.count({ where: { role: 'service_partner' } }),
+    User.count({ where: { role: 'service_partner', isVerified: false } }),
     User.count({ where: { isActive: true } }),
-    Job.count(),
-    Job.count({ where: { status: 'pending' } }),
-    Job.count({ where: { status: 'approved' } }),
     Booking.count(),
+    Booking.count({ where: { status: 'pending' } }),
     Booking.count({ where: { status: 'completed' } }),
-    Booking.count({ where: { status: { [Op.in]: ['pending', 'accepted'] } } }),
-    Feedback.count(),
-    Feedback.count({ where: { status: 'open' } }),
-    DataRemovalRequest.count(),
-    DataRemovalRequest.count({ where: { status: 'pending' } }),
+    Booking.count({ where: { status: 'cancelled' } }),
+    Booking.sum('proposedPrice', { where: { status: 'completed' } }),
+    Booking.sum('proposedPrice', { 
+      where: { 
+        status: 'completed',
+        updated_at: { [Op.gte]: today }
+      } 
+    }),
+    Booking.sum('proposedPrice', { 
+      where: { 
+        status: 'completed',
+        updated_at: { [Op.gte]: startOfMonth }
+      } 
+    }),
     User.findAll({
-      attributes: [
-        'role',
-        [sequelize.fn('COUNT', sequelize.col('role')), 'count']
-      ],
-      group: ['role'],
+      attributes: ['role', 'created_at'],
+      where: {
+        created_at: {
+          [Op.gte]: new Date(new Date().getFullYear(), 0, 1)
+        }
+      },
       raw: true
+    }),
+    Booking.findAll({
+      include: [{
+        model: Job,
+        as: 'job',
+        include: [{
+          model: Category,
+          as: 'category',
+          attributes: ['name']
+        }]
+      }]
     }),
     User.findAll({
       attributes: ['userId', 'username', 'email', 'role', 'isActive', 'created_at'],
@@ -56,14 +82,79 @@ exports.getDashboardStats = catchAsync(async (req, res) => {
     })
   ]);
 
+  const totalRevenue = parseFloat(totalRevenueRaw) || 0;
+  const todayRevenue = parseFloat(todayRevenueRaw) || 0;
+  const monthlyRevenue = parseFloat(monthlyRevenueRaw) || 0;
+
+  // Process registrations by month chart data
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const registrationsByMonth = months.map(m => ({ month: m, customers: 0, workers: 0 }));
+
+  usersForChart.forEach(u => {
+    const d = new Date(u.created_at || u.createdAt);
+    const mIndex = d.getMonth();
+    if (mIndex >= 0 && mIndex < 12) {
+      if (u.role === 'patron') {
+        registrationsByMonth[mIndex].customers++;
+      } else if (u.role === 'service_partner') {
+        registrationsByMonth[mIndex].workers++;
+      }
+    }
+  });
+
+  // Process bookings by category chart data
+  const categoryCounts = {};
+  bookingsForChart.forEach(b => {
+    const name = b.job?.category?.name || 'Other';
+    categoryCounts[name] = (categoryCounts[name] || 0) + 1;
+  });
+
+  const bookingsByCategory = Object.keys(categoryCounts).map(name => ({
+    category: name,
+    count: categoryCounts[name]
+  }));
+
+  // Process booking status distribution chart data
+  const bookingStatusDistribution = {
+    pending: pendingBookings,
+    completed: completedBookings,
+    cancelled: cancelledBookings,
+    accepted: 0,
+    in_progress: 0,
+    rejected: 0
+  };
+
+  bookingsForChart.forEach(b => {
+    if (b.status === 'accepted') bookingStatusDistribution.accepted++;
+    if (b.status === 'in_progress') bookingStatusDistribution.in_progress++;
+    if (b.status === 'rejected') bookingStatusDistribution.rejected++;
+  });
+
   res.json({
     success: true,
     data: {
-      users: { total: totalUsers, active: activeUsers, byRole: usersByRole },
-      jobs: { total: totalJobs, pending: pendingJobs, approved: approvedJobs },
-      bookings: { total: totalBookings, completed: completedBookings, active: activeBookings },
-      complaints: { total: totalComplaints, open: openComplaints },
-      dpdp: { total: totalDpdpRequests, pending: pendingDpdpRequests },
+      userStats: {
+        totalCustomers,
+        totalWorkers,
+        pendingWorkerApprovals,
+        activeUsers
+      },
+      bookingStats: {
+        totalBookings,
+        pendingBookings,
+        completedBookings,
+        cancelledBookings
+      },
+      revenueStats: {
+        totalRevenue,
+        todayRevenue,
+        monthlyRevenue
+      },
+      charts: {
+        registrationsByMonth,
+        bookingsByCategory,
+        bookingStatusDistribution
+      },
       recentUsers,
       recentJobs
     }
@@ -290,4 +381,160 @@ exports.updateRemovalRequest = catchAsync(async (req, res) => {
   
   await request.save();
   res.json({ success: true, data: request });
+});
+
+// ─── PLATFORM REPORTS / FINANCIALS ──────────────────────────
+exports.getReportsStats = catchAsync(async (req, res) => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+
+  const startOfMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+
+  // 1. Fetch completed bookings to compute revenues and transaction ledger
+  const completedBookings = await Booking.findAll({
+    where: { status: 'completed' },
+    include: [
+      {
+        model: User,
+        as: 'patron',
+        attributes: ['userId', 'firstName', 'lastName', 'username']
+      },
+      {
+        model: User,
+        as: 'servicePartner',
+        attributes: ['userId', 'firstName', 'lastName', 'username', 'avatarUrl']
+      },
+      {
+        model: Job,
+        as: 'job',
+        include: [{
+          model: Category,
+          as: 'category',
+          attributes: ['name']
+        }]
+      }
+    ],
+    order: [['updated_at', 'DESC']]
+  });
+
+  // Calculate revenue totals
+  let totalRevenue = 0;
+  let todayRevenue = 0;
+  let monthlyRevenue = 0;
+
+  completedBookings.forEach(b => {
+    const val = parseFloat(b.proposedPrice) || 0;
+    totalRevenue += val;
+
+    const bDate = new Date(b.updated_at || b.updatedAt);
+    if (bDate >= today) {
+      todayRevenue += val;
+    }
+    if (bDate >= startOfMonth) {
+      monthlyRevenue += val;
+    }
+  });
+
+  const totalCommission = totalRevenue * 0.20;
+
+  // 2. Build Transaction Ledger list
+  const ledger = completedBookings.map(b => {
+    const amount = parseFloat(b.proposedPrice) || 0;
+    return {
+      bookingId: b.bookingId,
+      customerName: b.patron ? `${b.patron.firstName || ''} ${b.patron.lastName || ''}`.trim() || `@${b.patron.username}` : 'Deleted Customer',
+      workerName: b.servicePartner ? `${b.servicePartner.firstName || ''} ${b.servicePartner.lastName || ''}`.trim() || `@${b.servicePartner.username}` : 'Unassigned',
+      category: b.job?.category?.name || 'Other',
+      bookingAmount: amount,
+      commission: amount * 0.20,
+      paymentStatus: 'Cleared',
+      transactionDate: b.updated_at || b.createdAt
+    };
+  });
+
+  // 3. Revenue by Month chart (12 months of current year)
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const revenueByMonth = months.map(m => ({ month: m, revenue: 0 }));
+  completedBookings.forEach(b => {
+    const val = parseFloat(b.proposedPrice) || 0;
+    const bDate = new Date(b.updated_at || b.updatedAt);
+    const mIndex = bDate.getMonth();
+    if (mIndex >= 0 && mIndex < 12) {
+      revenueByMonth[mIndex].revenue += val;
+    }
+  });
+
+  // 4. Bookings by Category chart
+  const categoryCounts = {};
+  completedBookings.forEach(b => {
+    const name = b.job?.category?.name || 'Other';
+    categoryCounts[name] = (categoryCounts[name] || 0) + 1;
+  });
+  const bookingsByCategory = Object.keys(categoryCounts).map(name => ({
+    category: name,
+    count: categoryCounts[name]
+  }));
+
+  // 5. Top Workers by Completed Jobs & Earnings
+  const workerStats = {};
+  completedBookings.forEach(b => {
+    if (!b.servicePartner) return;
+    const w = b.servicePartner;
+    const wId = w.userId;
+    if (!workerStats[wId]) {
+      workerStats[wId] = {
+        userId: wId,
+        firstName: w.firstName,
+        lastName: w.lastName,
+        username: w.username,
+        avatarUrl: w.avatarUrl,
+        completedJobsCount: 0,
+        totalEarnings: 0
+      };
+    }
+    workerStats[wId].completedJobsCount++;
+    workerStats[wId].totalEarnings += parseFloat(b.proposedPrice) || 0;
+  });
+  const topWorkers = Object.values(workerStats)
+    .sort((a, b) => b.completedJobsCount - a.completedJobsCount)
+    .slice(0, 5);
+
+  // 6. Customer Registration Trends by Month (patrons registered in current year)
+  const usersForChart = await User.findAll({
+    attributes: ['role', 'created_at'],
+    where: {
+      role: 'patron',
+      created_at: {
+        [Op.gte]: new Date(new Date().getFullYear(), 0, 1)
+      }
+    },
+    raw: true
+  });
+  const customerRegistrationTrends = months.map(m => ({ month: m, count: 0 }));
+  usersForChart.forEach(u => {
+    const d = new Date(u.created_at || u.createdAt);
+    const mIndex = d.getMonth();
+    if (mIndex >= 0 && mIndex < 12) {
+      customerRegistrationTrends[mIndex].count++;
+    }
+  });
+
+  res.json({
+    success: true,
+    data: {
+      metrics: {
+        totalRevenue,
+        todayRevenue,
+        monthlyRevenue,
+        totalCommission
+      },
+      ledger,
+      charts: {
+        revenueByMonth,
+        bookingsByCategory,
+        customerRegistrationTrends
+      },
+      topWorkers
+    }
+  });
 });

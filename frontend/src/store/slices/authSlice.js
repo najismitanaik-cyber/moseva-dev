@@ -1,5 +1,7 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import api from '../../services/api';
+import { auth } from '../../config/firebase';
+import { signOut } from 'firebase/auth';
 
 // Async Thunks
 export const registerUser = createAsyncThunk(
@@ -30,7 +32,7 @@ export const loginWithGoogle = createAsyncThunk(
   'auth/loginWithGoogle',
   async ({ idToken, role }, { rejectWithValue }) => {
     try {
-      const response = await api.post('/auth/google', { idToken, role });
+      const response = await api.post('/auth/firebase', { idToken, role });
       return response.data.data; // contains { user, accessToken }
     } catch (error) {
       return rejectWithValue(error.response?.data?.error?.message || 'Google login failed');
@@ -42,6 +44,11 @@ export const logoutUser = createAsyncThunk(
   'auth/logout',
   async (_, { rejectWithValue }) => {
     try {
+      try {
+        await signOut(auth);
+      } catch (fbErr) {
+        console.error('Firebase Auth sign out error:', fbErr);
+      }
       await api.post('/auth/logout');
       return null;
     } catch (error) {
@@ -181,6 +188,7 @@ const authSlice = createSlice({
         state.loading = false;
         state.error = action.payload;
       })
+
 
       // Logout
       .addCase(logoutUser.fulfilled, (state) => {
