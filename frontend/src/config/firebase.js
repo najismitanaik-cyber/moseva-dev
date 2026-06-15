@@ -12,6 +12,12 @@ const firebaseConfig = {
 };
 
 // Initialize Firebase
+console.log("DEBUG - Loaded Firebase Config:", {
+  projectId: firebaseConfig.projectId,
+  authDomain: firebaseConfig.authDomain,
+  apiKeyMasked: firebaseConfig.apiKey ? `${firebaseConfig.apiKey.substring(0, 10)}...` : "undefined",
+  appId: firebaseConfig.appId
+});
 const app = initializeApp(firebaseConfig);
 
 // Initialize Firebase Auth

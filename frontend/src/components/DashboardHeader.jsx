@@ -535,7 +535,7 @@ export default function DashboardHeader({ setActiveTab }) {
           onClick={() => setShowProfileModal(true)}
         >
           <img 
-            src={isPatron ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80" : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80"}
+            src={user?.avatarUrl || (isPatron ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=100&q=80" : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=100&q=80")}
             alt="Avatar" 
             style={{ width: '36px', height: '36px', borderRadius: '50%', border: '2px solid #E2E8F0', objectFit: 'cover' }}
           />
@@ -627,7 +627,7 @@ export default function DashboardHeader({ setActiveTab }) {
                 zIndex: 1
               }} />
               <img 
-                src={isPatron ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80"}
+                src={user?.avatarUrl || (isPatron ? "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=200&q=80" : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=200&q=80")}
                 alt="Large Avatar" 
                 style={{ 
                   width: '96px', 

@@ -3,6 +3,7 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchBookings, acceptBooking } from '../../store/slices/bookingSlice';
 import { createConversation, selectConversation } from '../../store/slices/chatSlice';
+import { submitRating } from '../../store/slices/ratingSlice';
 
 export default function CustomerBookings() {
   const dispatch = useDispatch();
@@ -48,9 +49,23 @@ export default function CustomerBookings() {
 
   const handleSubmitReview = (e) => {
     e.preventDefault();
-    alert(`Thank you for your rating of ${ratingVal} stars! Review submitted successfully.`);
-    setShowReviewModal(false);
-    setReviewText('');
+    if (!selectedBookingForReview) return;
+    
+    dispatch(submitRating({
+      bookingId: selectedBookingForReview.bookingId,
+      patronRating: ratingVal,
+      patronComment: reviewText
+    }))
+      .unwrap()
+      .then(() => {
+        dispatch(fetchBookings());
+        alert(`Thank you for your rating of ${ratingVal} stars! Review submitted successfully.`);
+        setShowReviewModal(false);
+        setReviewText('');
+      })
+      .catch((err) => {
+        alert(`Failed to submit review: ${err}`);
+      });
   };
 
   const filteredBookings = bookings.filter(b => {

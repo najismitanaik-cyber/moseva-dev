@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
+import api from '../../services/api';
+import EmptyState from '../../components/EmptyState';
 
 export default function RatingsReviews() {
   const navigate = useNavigate();
@@ -10,36 +12,51 @@ export default function RatingsReviews() {
     service: 'Premium Deep Cleaning'
   };
 
-  const initialReviews = [
-    { name: 'Aarav Patnaik', rating: 5, date: 'May 24, 2026', text: 'Excellent service! Vijay arrived exactly on time and did an impeccable job cleaning our apartment. Highly recommended.', image: 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=80' },
-    { name: 'Nisha Tripathy', rating: 4, date: 'May 20, 2026', text: 'Very thorough cleaning, highly satisfied. Vijay was extremely polite and professional. Will book again.', image: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80' },
-    { name: 'Rohit Sharma', rating: 5, date: 'May 15, 2026', text: 'Amazing sanitation standards, left the bathrooms absolutely clean. 5-stars service for sure.', image: 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=80&q=80' }
-  ];
+  const [reviews, setReviews] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const [reviews, setReviews] = useState(initialReviews);
-  const [showForm, setShowForm] = useState(false);
-  const [ratingVal, setRatingVal] = useState(5);
-  const [reviewText, setReviewText] = useState('');
-  const [reviewerName, setReviewerName] = useState('Rohit Sharma');
+  useEffect(() => {
+    if (worker.userId) {
+      api.get(`/ratings/partner/${worker.userId}`)
+        .then(res => {
+          setReviews(res.data?.data || []);
+          setLoading(false);
+        })
+        .catch(err => {
+          console.error('Failed to load partner reviews:', err);
+          setLoading(false);
+        });
+    } else {
+      setLoading(false);
+    }
+  }, [worker.userId]);
 
-  const handleSubmit = (e) => {
-    e.preventDefault();
-    if (!reviewText) return;
-    const newRev = {
-      name: reviewerName,
-      rating: ratingVal,
-      date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }),
-      text: reviewText,
-      image: 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&w=80&q=80'
-    };
-    setReviews([newRev, ...reviews]);
-    setReviewText('');
-    setShowForm(false);
-    alert('Thank you! Your verified rating has been logged.');
-  };
+  const ratedReviews = reviews.filter(r => r.patronRating !== null && r.patronRating !== undefined);
+  const averageRating = ratedReviews.length > 0 
+    ? (ratedReviews.reduce((sum, r) => sum + r.patronRating, 0) / ratedReviews.length).toFixed(1)
+    : '--';
 
   const stars = [5, 4, 3, 2, 1];
-  const percentages = [85, 10, 3, 1, 1];
+  const percentages = stars.map(star => {
+    if (ratedReviews.length === 0) return 0;
+    const count = ratedReviews.filter(r => r.patronRating === star).length;
+    return Math.round((count / ratedReviews.length) * 100);
+  });
+
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100vh', gap: '1rem', color: '#64748B' }}>
+        <span style={{ fontSize: '2rem', animation: 'spin 1.5s linear infinite' }}>🔄</span>
+        <span style={{ fontSize: '0.9rem', fontWeight: '700' }}>Loading Reviews...</span>
+        <style>{`
+          @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+          }
+        `}</style>
+      </div>
+    );
+  }
 
   return (
     <div style={{
@@ -57,7 +74,7 @@ export default function RatingsReviews() {
       {/* Top navigation */}
       <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
         <button 
-          onClick={() => navigate('/customer/bookings')}
+          onClick={() => navigate(-1)}
           style={{ width: '40px', height: '40px', borderRadius: '50%', background: '#ffffff', border: '1px solid #E2E8F0', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
         >
           ←
@@ -67,14 +84,23 @@ export default function RatingsReviews() {
         </h3>
       </div>
 
+      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
+        <h4 style={{ fontSize: '1.15rem', fontWeight: '800', color: '#1E293B', margin: 0 }}>
+          {worker.name}
+        </h4>
+        <span style={{ fontSize: '0.85rem', color: '#64748B', fontWeight: '600' }}>
+          {worker.service}
+        </span>
+      </div>
+
       {/* Main content split layout: Left and Right */}
       <div style={{
         display: 'grid',
-        gridTemplateColumns: '1fr 1.5fr',
+        gridTemplateColumns: reviews.length > 0 ? '1fr 1.5fr' : '1fr',
         gap: '1.5rem'
       }} className="ratings-reviews-grid">
         
-        {/* LEFT Column: Large 4.9 rating, Star breakdown bars */}
+        {/* LEFT Column: Large rating, Star breakdown bars */}
         <div style={{
           background: '#ffffff',
           border: '1px solid #E2E8F0',
@@ -89,13 +115,13 @@ export default function RatingsReviews() {
         }}>
           <div>
             <span style={{ fontSize: '3rem', fontWeight: '950', color: '#0F172A', display: 'block', lineHeight: '1.1', fontFamily: 'var(--font-display)' }}>
-              4.9
+              {averageRating}
             </span>
             <div style={{ fontSize: '1.25rem', color: '#F59E0B', margin: '4px 0' }}>
-              ★★★★★
+              {averageRating !== '--' ? '★'.repeat(Math.round(parseFloat(averageRating))) + '☆'.repeat(5 - Math.round(parseFloat(averageRating))) : '☆☆☆☆☆'}
             </div>
             <span style={{ fontSize: '0.75rem', color: '#64748B', fontWeight: '600' }}>
-              Based on 156 reviews
+              {ratedReviews.length === 0 ? 'Awaiting activity' : `Based on ${ratedReviews.length} review${ratedReviews.length !== 1 ? 's' : ''}`}
             </span>
           </div>
 
@@ -117,142 +143,85 @@ export default function RatingsReviews() {
         </div>
 
         {/* RIGHT Column: Review Cards */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', maxHeight: '420px' }}>
-          {reviews.map((rev, idx) => (
-            <div key={idx} style={{
-              background: '#ffffff',
-              border: '1px solid #E2E8F0',
-              borderRadius: '20px',
-              padding: '1.25rem',
-              boxShadow: '0 4px 15px rgba(0,0,0,0.02)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '0.75rem',
-              textAlign: 'left'
-            }}>
-              <div style={{ display: 'flex', justifyBetween: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
-                <img 
-                  src={rev.image} 
-                  alt={rev.name} 
-                  style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} 
-                />
-                <div style={{ flex: 1 }}>
-                  <span style={{ fontSize: '0.8rem', fontWeight: '800', color: '#0F172A', display: 'block' }}>
-                    {rev.name}
-                  </span>
-                  <span style={{ fontSize: '0.65rem', color: '#94A3B8', display: 'block' }}>
-                    {rev.date}
-                  </span>
+        {reviews.length > 0 ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', overflowY: 'auto', maxHeight: '420px' }}>
+            {reviews.map((rev, idx) => {
+              const reviewerName = rev.reviewer 
+                ? `${rev.reviewer.firstName || ''} ${rev.reviewer.lastName || ''}`.trim() || `@${rev.reviewer.username}`
+                : 'Verified Customer';
+              const reviewerImage = rev.reviewer?.avatarUrl || null;
+              const ratingVal = rev.patronRating || 0;
+              const dateStr = new Date(rev.createdAt || rev.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+              
+              return (
+                <div key={rev.ratingId || idx} style={{
+                  background: '#ffffff',
+                  border: '1px solid #E2E8F0',
+                  borderRadius: '20px',
+                  padding: '1.25rem',
+                  boxShadow: '0 4px 15px rgba(0,0,0,0.02)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '0.75rem',
+                  textAlign: 'left'
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.75rem' }}>
+                    {reviewerImage ? (
+                      <img 
+                        src={reviewerImage} 
+                        alt={reviewerName} 
+                        style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} 
+                      />
+                    ) : (
+                      <div style={{ width: '36px', height: '36px', borderRadius: '50%', background: 'linear-gradient(135deg, #2563EB, #FF6B00)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#ffffff', fontSize: '0.8rem', fontWeight: 'bold' }}>
+                        {reviewerName.substring(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div style={{ flex: 1 }}>
+                      <span style={{ fontSize: '0.8rem', fontWeight: '800', color: '#0F172A', display: 'block' }}>
+                        {reviewerName}
+                      </span>
+                      <span style={{ fontSize: '0.65rem', color: '#94A3B8', display: 'block' }}>
+                        {dateStr}
+                      </span>
+                    </div>
+                    <div style={{ color: '#F59E0B', fontSize: '0.85rem', fontWeight: '700' }}>
+                      {'★'.repeat(ratingVal)}{'☆'.repeat(5 - ratingVal)}
+                    </div>
+                  </div>
+                  <p style={{ fontSize: '0.8rem', color: '#475569', lineHeight: '1.4', margin: 0 }}>
+                    {rev.patronComment || 'No comment provided.'}
+                  </p>
                 </div>
-                <div style={{ color: '#F59E0B', fontSize: '0.85rem', fontWeight: '700' }}>
-                  {'★'.repeat(rev.rating)}{'☆'.repeat(5 - rev.rating)}
-                </div>
-              </div>
-              <p style={{ fontSize: '0.8rem', color: '#475569', lineHeight: '1.4', margin: 0 }}>
-                {rev.text}
-              </p>
-            </div>
-          ))}
-        </div>
+              );
+            })}
+          </div>
+        ) : (
+          <EmptyState 
+            icon="⭐"
+            title="Awaiting Activity"
+            description="This service partner has not received any customer reviews yet. Be the first to rate their service after your completed booking!"
+            illustrationType="reviews"
+          />
+        )}
 
       </div>
 
-      {/* BOTTOM: Write a Review overlay & trigger button */}
-      <div style={{ marginTop: 'auto' }}>
-        
-        {showForm ? (
-          <form onSubmit={handleSubmit} style={{
-            background: '#ffffff',
-            border: '1px solid #E2E8F0',
-            borderRadius: '24px',
-            padding: '1.5rem',
-            boxShadow: '0 4px 15px rgba(0,0,0,0.02)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '1rem',
-            marginBottom: '1rem'
-          }}>
-            <h4 style={{ fontSize: '0.85rem', fontWeight: '800', color: '#0F172A', textTransform: 'uppercase', letterSpacing: '0.05em', margin: 0 }}>
-              Write your Review
-            </h4>
-            
-            <div style={{ display: 'flex', justifyBetween: 'space-between', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ display: 'flex', gap: '4px', fontSize: '1.5rem', cursor: 'pointer' }}>
-                {[1, 2, 3, 4, 5].map((star) => (
-                  <span 
-                    key={star} 
-                    onClick={() => setRatingVal(star)} 
-                    style={{ color: star <= ratingVal ? '#F59E0B' : '#E2E8F0' }}
-                  >
-                    ★
-                  </span>
-                ))}
-              </div>
-              <input 
-                type="text" 
-                placeholder="Your name"
-                value={reviewerName}
-                onChange={(e) => setReviewerName(e.target.value)}
-                required
-                style={{
-                  flex: 1, padding: '8px 12px', border: '1px solid #CBD5E1', borderRadius: '8px', fontSize: '0.8rem', outline: 'none'
-                }}
-              />
-            </div>
-
-            <textarea
-              placeholder="Share details of your experience..."
-              value={reviewText}
-              onChange={(e) => setReviewText(e.target.value)}
-              required
-              rows="3"
-              style={{
-                width: '100%', padding: '10px 12px', border: '1px solid #CBD5E1', borderRadius: '12px', fontSize: '0.85rem', outline: 'none', resize: 'none', boxSizing: 'border-box'
-              }}
-            />
-
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <button 
-                type="button" 
-                onClick={() => setShowForm(false)}
-                style={{ flex: 1, padding: '10px', borderRadius: '10px', border: '1px solid #E2E8F0', background: 'none', color: '#475569', fontWeight: '700', fontSize: '0.8rem', cursor: 'pointer' }}
-              >
-                Cancel
-              </button>
-              <button 
-                type="submit"
-                style={{ flex: 1, padding: '10px', borderRadius: '10px', border: 'none', background: '#2563EB', color: '#ffffff', fontWeight: '800', fontSize: '0.8rem', cursor: 'pointer' }}
-              >
-                Submit Review
-              </button>
-            </div>
-          </form>
-        ) : (
-          <button
-            onClick={() => setShowForm(true)}
-            style={{
-              width: '100%',
-              padding: '1rem',
-              background: 'linear-gradient(135deg, #2563EB 0%, #3B82F6 100%)',
-              color: '#ffffff',
-              border: 'none',
-              borderRadius: '16px',
-              fontSize: '1rem',
-              fontWeight: '800',
-              cursor: 'pointer',
-              boxShadow: '0 8px 24px rgba(37, 99, 235, 0.25)',
-              transition: 'all 0.2s ease',
-              minHeight: '48px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
+      {/* BOTTOM: Help message about reviews */}
+      <div style={{ marginTop: 'auto', background: '#F8FAFC', border: '1px dashed #CBD5E1', borderRadius: '16px', padding: '1.25rem', textAlign: 'center' }}>
+        <p style={{ fontSize: '0.8rem', color: '#475569', margin: 0, lineHeight: '1.5' }}>
+          💡 <strong>Want to rate this partner?</strong> To ensure all reviews are authentic and verified, ratings can only be submitted from completed booking cards in your{' '}
+          <span 
+            onClick={() => navigate('/customer/bookings')}
+            style={{ color: '#2563EB', fontWeight: '800', cursor: 'pointer', textDecoration: 'underline' }}
           >
-            Write a Review
-          </button>
-        )}
+            My Bookings
+          </span>{' '}
+          page.
+        </p>
       </div>
 
     </div>
   );
 }
+

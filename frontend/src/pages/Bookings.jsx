@@ -266,8 +266,8 @@ export default function Bookings() {
                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center', marginTop: '0.75rem', marginBottom: '0.75rem' }}>
                         <img 
                           src={isPatron 
-                            ? "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80" 
-                            : "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=80"}
+                            ? (b.servicePartner?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=80&q=80") 
+                            : (b.patron?.avatarUrl || "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=80&q=80")}
                           alt="avatar" 
                           style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', border: '1px solid #E2E8F0' }}
                         />

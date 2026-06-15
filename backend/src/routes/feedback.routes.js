@@ -6,5 +6,6 @@ const router = express.Router();
 
 router.use(authenticate);
 router.post('/', feedbackController.submitFeedback);
+router.get('/', feedbackController.getUserFeedback);
 
 module.exports = router;

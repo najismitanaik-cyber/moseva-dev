@@ -3,19 +3,24 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
 import { fetchBookings, acceptBooking, completeBooking } from '../../store/slices/bookingSlice';
 import { createConversation, selectConversation } from '../../store/slices/chatSlice';
+import { fetchPartnerRatings } from '../../store/slices/ratingSlice';
 
 export default function WorkerDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
   const { bookings } = useSelector((state) => state.bookings);
+  const { partnerRatings } = useSelector((state) => state.ratings || { partnerRatings: [] });
 
   // Local state
   const [isOnline, setIsOnline] = useState(true);
 
   useEffect(() => {
     dispatch(fetchBookings());
-  }, [dispatch]);
+    if (user?.userId) {
+      dispatch(fetchPartnerRatings(user.userId));
+    }
+  }, [dispatch, user]);
 
   const handleChat = async (booking) => {
     const recipientId = user?.role === 'patron' ? booking.servicePartnerId : booking.patronId;
@@ -95,10 +100,16 @@ export default function WorkerDashboard() {
   const areaPath = chartPoints.length > 0 ? `${linePath} L 300,150 L 0,150 Z` : '';
   const dayLabels = days.map(d => d.toLocaleDateString('en-US', { weekday: 'short' }));
 
+  // Calculate average rating dynamically
+  const ratedReviews = partnerRatings.filter(r => r.patronRating !== null && r.patronRating !== undefined);
+  const averageRating = ratedReviews.length > 0 
+    ? (ratedReviews.reduce((sum, r) => sum + r.patronRating, 0) / ratedReviews.length).toFixed(1)
+    : null;
+
   const metricCards = [
     { title: "Today's Earnings", val: `₹${todayEarningsVal.toLocaleString()}`, color: "#FF6B00", icon: "💵" },
     { title: "Completed Gigs", val: `${completedJobs.length} Gig${completedJobs.length !== 1 ? 's' : ''}`, color: "#10B981", icon: "✓" },
-    { title: "Your Ratings", val: user?.isVerified ? "4.9 ★" : "— ★", color: "#F59E0B", icon: "⭐", sub: user?.isVerified ? "Verified Partner" : "Pending Profile Audits" },
+    { title: "Your Ratings", val: averageRating ? `${averageRating} ★` : "— ★", color: "#F59E0B", icon: "⭐", sub: averageRating ? `Based on ${ratedReviews.length} review${ratedReviews.length !== 1 ? 's' : ''}` : (user?.isVerified ? "No ratings yet" : "Pending Profile Audits") },
     { title: "This Month Earnings", val: `₹${monthlyEarningsVal.toLocaleString()}`, color: "#6366F1", icon: "📈", sub: "Live updates" }
   ];
 

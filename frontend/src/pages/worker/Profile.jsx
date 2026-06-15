@@ -1,12 +1,42 @@
 import React, { useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useNavigate } from 'react-router-dom';
-import { updateLocalRole } from '../../store/slices/authSlice';
+import { updateLocalRole, fetchProfile, logoutUser } from '../../store/slices/authSlice';
+import api from '../../services/api';
 
 export default function WorkerProfile() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
   const { user } = useSelector((state) => state.auth);
+  const [completedCount, setCompletedCount] = useState(null);
+  const [avgRating, setAvgRating] = useState(null);
+
+  useEffect(() => {
+    if (user?.userId) {
+      // Fetch bookings to get completed gigs count
+      api.get('/bookings')
+        .then(res => {
+          const list = res.data.data || [];
+          const count = list.filter(b => b.status === 'completed').length;
+          setCompletedCount(count);
+        })
+        .catch(err => console.error('Failed to fetch worker bookings:', err));
+      
+      // Fetch ratings to get average rating
+      api.get(`/ratings/partner/${user.userId}`)
+        .then(res => {
+          const list = res.data.data || [];
+          const rated = list.filter(r => r.patronRating !== null && r.patronRating !== undefined);
+          if (rated.length > 0) {
+            const avg = (rated.reduce((sum, r) => sum + r.patronRating, 0) / rated.length).toFixed(1);
+            setAvgRating(avg);
+          } else {
+            setAvgRating('—');
+          }
+        })
+        .catch(err => console.error('Failed to fetch worker ratings:', err));
+    }
+  }, [user]);
 
   // Availability Settings
   const [workingDays, setWorkingDays] = useState(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
@@ -39,12 +69,33 @@ export default function WorkerProfile() {
   };
 
   const handleLogout = () => {
-    dispatch({ type: 'auth/logout' });
+    dispatch(logoutUser());
     navigate('/login');
   };
 
   const handleSaveSettings = () => {
     alert("Scheduler and work availability parameters updated successfully!");
+  };
+
+  const handleAvatarChange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const formData = new FormData();
+    formData.append('avatar', file);
+
+    try {
+      await api.post('/users/me/avatar', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data'
+        }
+      });
+      // Refresh user details in Redux state to sync globally
+      dispatch(fetchProfile());
+    } catch (err) {
+      console.error('Failed to upload avatar:', err);
+      alert('Failed to upload image. Please make sure it is a valid JPG/PNG file under 2MB.');
+    }
   };
 
   return (
@@ -57,18 +108,73 @@ export default function WorkerProfile() {
       </div>
 
       {/* Profile summary */}
-      <div style={{ background: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '24px', padding: '1.5rem', display: 'flex', gap: '1rem', alignItems: 'center' }}>
-        <img 
-          src="https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80" 
-          alt="Vijay Verma" 
-          style={{ width: '60px', height: '60px', borderRadius: '50%', objectFit: 'cover', border: '2px solid #FF6B00' }} 
+      <div style={{ background: '#ffffff', border: '1px solid #E2E8F0', borderRadius: '24px', padding: '1.5rem', display: 'flex', gap: '1.25rem', alignItems: 'center' }}>
+        
+        <div 
+          style={{ position: 'relative', cursor: 'pointer' }}
+          onClick={() => document.getElementById('worker-avatar-input').click()}
+        >
+          <div style={{
+            position: 'absolute',
+            top: '-2px', left: '-2px', right: '-2px', bottom: '-2px',
+            borderRadius: '50%',
+            background: 'linear-gradient(135deg, #FF6B00 0%, #FF8F3D 100%)',
+            zIndex: 1
+          }} />
+          <img 
+            src={user?.avatarUrl || "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=150&q=80"} 
+            alt="Vijay Verma" 
+            style={{ 
+              width: '64px', 
+              height: '64px', 
+              borderRadius: '50%', 
+              objectFit: 'cover', 
+              border: '2px solid #ffffff',
+              position: 'relative',
+              zIndex: 2 
+            }} 
+          />
+          {/* Edit photo overlay badge */}
+          <div style={{
+            position: 'absolute',
+            bottom: '0px',
+            right: '0px',
+            background: '#FF6B00',
+            borderRadius: '50%',
+            width: '22px',
+            height: '22px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            border: '2px solid #ffffff',
+            color: '#ffffff',
+            zIndex: 3,
+            boxShadow: '0 2px 6px rgba(0,0,0,0.15)'
+          }}>
+            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ display: 'block' }}>
+              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+            </svg>
+          </div>
+        </div>
+
+        {/* Hidden File Input */}
+        <input 
+          type="file"
+          id="worker-avatar-input"
+          accept="image/*"
+          onChange={handleAvatarChange}
+          style={{ display: 'none' }}
         />
+
         <div>
-          <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '800', color: '#0F172A' }}>
-            {user?.firstName} {user?.lastName}
+          <h4 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '850', color: '#0F172A', fontFamily: 'var(--font-display)' }}>
+            {user?.firstName || 'Vijay'} {user?.lastName || ''}
           </h4>
-          <span style={{ fontSize: '0.8rem', color: '#64748B', display: 'block' }}>★ 4.8 (156 Jobs Completed)</span>
-          <span style={{ fontSize: '0.8rem', color: '#64748B', display: 'block' }}>{user?.email || 'partner@moseva.dev'}</span>
+          <span style={{ fontSize: '0.8rem', color: '#64748B', display: 'block', marginTop: '2px', fontWeight: '600' }}>
+            ★ {avgRating || '—'} ({completedCount !== null ? `${completedCount} Job${completedCount !== 1 ? 's' : ''} Completed` : 'Loading...'})
+          </span>
+          <span style={{ fontSize: '0.8rem', color: '#64748B', display: 'block', marginTop: '2px' }}>{user?.email || 'partner@moseva.dev'}</span>
         </div>
       </div>
 
