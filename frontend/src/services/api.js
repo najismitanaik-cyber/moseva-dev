@@ -39,11 +39,7 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // Prevent recursive refresh loops by ignoring auth routes themselves
-    const isAuthRequest = originalRequest.url && (
-      originalRequest.url.includes('/auth/refresh') ||
-      originalRequest.url.includes('/auth/login') ||
-      originalRequest.url.includes('/auth/register')
-    );
+    const isAuthRequest = originalRequest.url && (originalRequest.url.includes('/auth/') || originalRequest.url.includes('auth/'));
 
     // Check if error is 401 and not already retried and not an auth request
     if (error.response?.status === 401 && !originalRequest._retry && !isAuthRequest) {
@@ -76,7 +72,9 @@ api.interceptors.response.use(
         if (store) {
           store.dispatch({ type: 'auth/logout' });
         }
-        return Promise.reject(refreshError);
+        // FIX: Do not leak the backend refresh error ("Refresh token is required") to the UI.
+        // Return a clean session expiration message instead, or the original error.
+        return Promise.reject(new Error('Session expired. Please log in again.'));
       }
     }
 

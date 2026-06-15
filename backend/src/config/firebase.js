@@ -7,24 +7,27 @@ const privateKey = process.env.FIREBASE_PRIVATE_KEY;
 
 let initialized = false;
 
+if (!projectId || !clientEmail || !privateKey) {
+  console.error(
+    '\n=======================================================\n' +
+    'CRITICAL ERROR: Missing Firebase Admin SDK Credentials.\n' +
+    'Please set FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, \n' +
+    'and FIREBASE_PRIVATE_KEY in backend/.env to enable Google Login.\n' +
+    '=======================================================\n'
+  );
+  process.exit(1); // Force server to crash so missing config is obvious
+}
+
 try {
-  if (projectId && clientEmail && privateKey) {
-    admin.initializeApp({
-      credential: admin.credential.cert({
-        projectId,
-        clientEmail,
-        privateKey: privateKey.replace(/\\n/g, '\n'),
-      }),
-    });
-    initialized = true;
-    console.log('Firebase Admin SDK initialized successfully.');
-  } else {
-    // Fallback mode for testing/local environment if variables are not yet defined
-    admin.initializeApp({
-      projectId: projectId || 'moseva-dev-firebase-mock',
-    });
-    console.log('Firebase Admin SDK initialized in fallback/mock mode.');
-  }
+  admin.initializeApp({
+    credential: admin.credential.cert({
+      projectId,
+      clientEmail,
+      privateKey: privateKey.replace(/\\n/g, '\n'),
+    }),
+  });
+  initialized = true;
+  console.log('Firebase Admin SDK initialized successfully.');
 } catch (err) {
   console.error('Firebase Admin SDK initialization error:', err);
 }
