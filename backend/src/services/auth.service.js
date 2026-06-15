@@ -131,7 +131,8 @@ class AuthService {
     let payload;
 
     try {
-      payload = await firebaseConfig.admin.auth().verifyIdToken(idToken);
+    
+      payload = await firebaseConfig.auth.verifyIdToken(idToken);
     } catch (err) {
       logger.error('Firebase token verification error:', err);
       throw new ApiError(401, 'GOOGLE_AUTH_FAILED', 'Firebase token verification failed. Please try again.');
