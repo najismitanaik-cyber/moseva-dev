@@ -8,8 +8,8 @@ export default function RatingsReviews() {
   const location = useLocation();
 
   const worker = location.state?.worker || {
-    name: 'Vijay Verma',
-    service: 'Premium Deep Cleaning'
+    name: 'Pending Allocation',
+    service: 'Service Category'
   };
 
   const [reviews, setReviews] = useState([]);

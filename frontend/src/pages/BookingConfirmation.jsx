@@ -19,11 +19,11 @@ export default function BookingConfirmation() {
       const parsedSlot = match ? match[1].trim() : '10:00 AM';
       setBookingDetails({
         booking: currentBooking,
-        provider: currentBooking.servicePartner || { firstName: 'Vijay', lastName: 'Verma' },
+        provider: currentBooking.servicePartner || { firstName: 'Pending', lastName: 'Assignment' },
         bookingDate: currentBooking.job?.deadline || new Date().toISOString().split('T')[0],
         bookingTime: parsedSlot,
-        bookingAddress: currentBooking.job?.location || 'Sector 15, Noida',
-        serviceName: currentBooking.job?.category?.name || 'Deep Cleaning Service'
+        bookingAddress: currentBooking.job?.location || 'Pending Location',
+        serviceName: currentBooking.job?.category?.name || 'Service Category'
       });
     } else if (saved) {
       try {
@@ -229,7 +229,7 @@ export default function BookingConfirmation() {
                   <span style={{ fontSize: '0.75rem', color: '#64748B' }}>Cash on Service</span>
                 </div>
                 <div style={{ fontSize: '1.6rem', fontWeight: '900', color: '#2563EB', fontFamily: 'var(--font-display)' }}>
-                  ₹{Number(details.booking.proposedPrice || 369).toFixed(2)}
+                  ₹{Number(details.booking.proposedPrice || 0).toFixed(2)}
                 </div>
               </div>
 

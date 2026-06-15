@@ -12,13 +12,13 @@ export default function BookingSchedule() {
 
   // Selected worker details or defaults
   const worker = location.state?.worker || {
-    userId: 2,
-    name: 'Vijay Verma',
-    service: 'Premium Deep Cleaning',
-    rating: '4.9',
-    price: '₹369',
+    userId: null,
+    name: 'Pending Allocation',
+    service: 'Service Category',
+    rating: 'New',
+    price: '₹0',
     image: 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=150&q=80',
-    bio: 'Verified Specialist • 5+ years experience'
+    bio: 'Verified Specialist'
   };
 
   const initialSlot = location.state?.slot || '11:00 AM';
@@ -78,7 +78,7 @@ export default function BookingSchedule() {
     setLoading(true);
 
     try {
-      const budgetAmount = parseFloat(worker.price.replace(/[^\d]/g, '')) || 369.00;
+      const budgetAmount = parseFloat(worker.price.replace(/[^\d]/g, '')) || 0;
       
       const jobResult = await dispatch(createJob({
         title: `Direct Booking: ${worker.service}`,

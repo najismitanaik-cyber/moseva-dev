@@ -378,7 +378,7 @@ export default function CustomerHome() {
             name: `${dbPro.firstName} ${dbPro.lastName || ''}`,
             service: dbPro.bio || `${catName} Specialist`,
             rating: getProRating(dbPro.userId),
-            price: '₹350',
+            price: '₹0',
             image: dbPro.avatarUrl || 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=150&q=80',
             bio: 'Steward-Verified Professional Support'
           }

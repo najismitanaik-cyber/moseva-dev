@@ -1,7 +1,6 @@
 // src/services/auth.service.js
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const RefreshToken = require('../models/RefreshToken');
 const ApiError = require('../utils/ApiError');
@@ -66,63 +65,6 @@ class AuthService {
     if (!user.isActive) {
       throw new ApiError(403, 'USER_INACTIVE', 'Account is deactivated');
     }
-    const tokens = await this.generateTokens(user);
-    return { user, ...tokens };
-  }
-
-
-  async googleLogin(idToken, role = 'patron') {
-    const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
-    let payload;
-
-    try {
-      const ticket = await client.verifyIdToken({
-        idToken,
-        audience: [
-          process.env.GOOGLE_CLIENT_ID,
-          '26546701853-9jmaakb13lvud8jdmkv36cfruk9e9edf.apps.googleusercontent.com'
-                  ].filter(Boolean),
-      });
-      payload = ticket.getPayload();
-    } catch (err) {
-      logger.error('Google token verification failed:', err);
-      throw new ApiError(401, 'GOOGLE_AUTH_FAILED', 'Google token verification failed. Please try again.');
-    }
-
-    const { sub: googleId, email, name, picture, email_verified } = payload;
-
-    let user = await User.findOne({ where: { email } });
-    
-    if (user) {
-      // If existing user logged in via Google, update their Google ID if not set
-      if (!user.googleId) {
-        await user.update({ googleId, authProvider: 'google' });
-      }
-      // Update avatar if they don't have one
-      if (!user.avatarUrl && picture) {
-        await user.update({ avatarUrl: picture });
-      }
-    } else {
-      // Create a new user from Google profile
-      const username = `user_${crypto.randomBytes(4).toString('hex')}`;
-      user = await User.create({
-        username,
-        email,
-        passwordHash: crypto.randomBytes(16).toString('hex'), // Random password for Google users
-        role,
-        firstName: name ? name.split(' ')[0] : null,
-        lastName: name ? name.split(' ').slice(1).join(' ') : null,
-        avatarUrl: picture,
-        isVerified: !!email_verified,
-        authProvider: 'google',
-        googleId
-      });
-    }
-
-    if (!user.isActive) {
-      throw new ApiError(403, 'USER_INACTIVE', 'Account is deactivated');
-    }
-
     const tokens = await this.generateTokens(user);
     return { user, ...tokens };
   }

@@ -7,12 +7,12 @@ export default function ServiceDetails() {
 
   // Selected worker details or defaults
   const worker = location.state?.worker || {
-    name: 'Vijay Verma',
-    service: 'Premium Deep Cleaning',
-    rating: '4.9',
-    price: '₹369',
+    name: 'Pending Allocation',
+    service: 'Service Category',
+    rating: 'New',
+    price: '₹0',
     image: 'https://images.unsplash.com/photo-1540569014015-19a7be504e3a?auto=format&fit=crop&w=150&q=80',
-    bio: 'Verified Specialist • 5+ years experience'
+    bio: 'Verified Specialist'
   };
 
   const timeSlots = ['09:00 AM', '11:00 AM', '02:00 PM', '04:00 PM', '06:00 PM'];
