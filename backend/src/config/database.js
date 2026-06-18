@@ -110,6 +110,18 @@ async function connectDatabase() {
       await sequelize.sync({ alter: true });
       console.log('Database tables synchronized successfully.');
 
+      // One-time migration: sync is_verified with verificationStatus for existing approved users
+      try {
+        await sequelize.query(`
+          UPDATE users 
+          SET verification_status = 'approved' 
+          WHERE is_verified = true AND (verification_status IS NULL OR verification_status = 'pending')
+        `);
+        console.log('Successfully migrated verificationStatus for verified users.');
+      } catch (migErr) {
+        console.error('Failed to run verificationStatus migration:', migErr);
+      }
+
       // Seed default categories if Postgres is empty
       const categoryCount = await models.Category.count();
       if (categoryCount === 0) {

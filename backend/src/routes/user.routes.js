@@ -15,5 +15,8 @@ router.get('/me', userController.getMe);
 router.get('/', userController.getUsers);
 router.put('/me', validate(userValidator.updateMe), userController.updateMe);
 router.post('/me/avatar', upload.single('avatar'), userController.uploadAvatar);
+router.post('/me/id-proof', upload.single('idProof'), userController.uploadIdProof);
+router.post('/me/submit-verification', userController.submitVerification);
+router.patch('/:userId/verify', userController.verifyWorker);
 
 module.exports = router;

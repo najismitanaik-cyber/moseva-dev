@@ -5,6 +5,8 @@ import { fetchBookings, acceptBooking, completeBooking } from '../../store/slice
 import { createConversation, selectConversation } from '../../store/slices/chatSlice';
 import { fetchPartnerRatings } from '../../store/slices/ratingSlice';
 
+import { calculateProfileCompletion } from '../../utils/profile';
+
 export default function WorkerDashboard() {
   const dispatch = useDispatch();
   const navigate = useNavigate();
@@ -12,8 +14,10 @@ export default function WorkerDashboard() {
   const { bookings } = useSelector((state) => state.bookings);
   const { partnerRatings } = useSelector((state) => state.ratings || { partnerRatings: [] });
 
+  const completionPct = calculateProfileCompletion(user);
+
   // Local state
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(false);
 
   useEffect(() => {
     dispatch(fetchBookings());
@@ -21,6 +25,20 @@ export default function WorkerDashboard() {
       dispatch(fetchPartnerRatings(user.userId));
     }
   }, [dispatch, user]);
+
+  const handleToggleOnline = (e) => {
+    if (completionPct < 100) {
+      alert("You must complete your profile 100% before going online.");
+      e.preventDefault();
+      return;
+    }
+    if (!user?.isVerified) {
+      alert("Your profile is pending Steward approval. You cannot go online yet.");
+      e.preventDefault();
+      return;
+    }
+    setIsOnline(e.target.checked);
+  };
 
   const handleChat = async (booking) => {
     const recipientId = user?.role === 'patron' ? booking.servicePartnerId : booking.patronId;
@@ -126,7 +144,7 @@ export default function WorkerDashboard() {
           <p style={{ color: '#64748B', fontSize: '0.9rem' }}>Here's your overview for today</p>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', border: '1px solid #E2E8F0', padding: '0.5rem 1rem', borderRadius: '12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: '#ffffff', border: '1px solid #E2E8F0', padding: '0.5rem 1rem', borderRadius: '12px', opacity: (completionPct < 100 || !user?.isVerified) ? 0.6 : 1 }}>
           <span style={{
             width: '8px',
             height: '8px',
@@ -138,11 +156,39 @@ export default function WorkerDashboard() {
           <input 
             type="checkbox" 
             checked={isOnline} 
-            onChange={(e) => setIsOnline(e.target.checked)} 
-            style={{ cursor: 'pointer', width: '32px', height: '16px' }}
+            onChange={handleToggleOnline} 
+            style={{ cursor: (completionPct < 100 || !user?.isVerified) ? 'not-allowed' : 'pointer', width: '32px', height: '16px' }}
           />
         </div>
       </div>
+
+      {/* Profile Completion Warning Banner */}
+      {completionPct < 100 && (
+        <div style={{
+          background: '#FFF1F2',
+          border: '1px solid #FECDD3',
+          borderRadius: '20px',
+          padding: '1.25rem 1.5rem',
+          textAlign: 'left',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: '0.5rem',
+          boxShadow: '0 4px 12px rgba(225, 29, 72, 0.03)'
+        }}>
+          <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#E11D48', fontWeight: '850', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-display)' }}>
+            ⚠️ Profile Incomplete ({completionPct}%)
+          </h3>
+          <p style={{ margin: 0, fontSize: '0.825rem', color: '#9F1239', fontWeight: '600', lineHeight: '1.5' }}>
+            You must complete your profile 100% to go online and accept jobs. Please visit your Profile settings to provide all required information.
+          </p>
+          <button 
+            onClick={() => navigate('/worker/profile')}
+            style={{ alignSelf: 'flex-start', marginTop: '0.5rem', background: '#E11D48', color: '#fff', border: 'none', padding: '0.5rem 1rem', borderRadius: '8px', fontWeight: '700', cursor: 'pointer', fontSize: '0.8rem' }}
+          >
+            Complete Profile Now →
+          </button>
+        </div>
+      )}
 
       {/* Steward Pending Approval Warning Banner */}
       {!user?.isVerified && (
@@ -158,7 +204,7 @@ export default function WorkerDashboard() {
           boxShadow: '0 4px 12px rgba(255, 107, 0, 0.03)'
         }}>
           <h3 style={{ margin: 0, fontSize: '1.05rem', color: '#EA580C', fontWeight: '850', display: 'flex', alignItems: 'center', gap: '8px', fontFamily: 'var(--font-display)' }}>
-            ⚠️ Steward Verification Required
+            ⏳ Steward Verification Required
           </h3>
           <p style={{ margin: 0, fontSize: '0.825rem', color: '#C2410C', fontWeight: '600', lineHeight: '1.5' }}>
             Your service partner profile is currently pending approval by system Stewards. You will be able to accept job requests, communicate with customers, and unlock earnings payouts as soon as your account is verified.
@@ -217,7 +263,7 @@ export default function WorkerDashboard() {
                     className="btn btn-secondary" 
                     style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem' }} 
                     onClick={() => handleChat(b)}
-                    disabled={!user?.isVerified}
+                    disabled={!user?.isVerified || completionPct < 100}
                   >
                     💬 Chat
                   </button>
@@ -227,7 +273,7 @@ export default function WorkerDashboard() {
                       className="btn btn-primary" 
                       style={{ padding: '0.4rem 0.75rem', fontSize: '0.7rem', background: '#FF6B00', color: '#fff', border: 'none' }}
                       onClick={() => handleCompleteGig(b.bookingId)}
-                      disabled={!user?.isVerified}
+                      disabled={!user?.isVerified || completionPct < 100}
                     >
                       Complete Service
                     </button>
@@ -237,15 +283,15 @@ export default function WorkerDashboard() {
                       style={{ 
                         padding: '0.4rem 0.75rem', 
                         fontSize: '0.7rem', 
-                        background: user?.isVerified ? '#10B981' : '#CBD5E1', 
-                        color: user?.isVerified ? '#fff' : '#64748B', 
+                        background: (user?.isVerified && completionPct === 100) ? '#10B981' : '#CBD5E1', 
+                        color: (user?.isVerified && completionPct === 100) ? '#fff' : '#64748B', 
                         border: 'none',
-                        cursor: user?.isVerified ? 'pointer' : 'not-allowed'
+                        cursor: (user?.isVerified && completionPct === 100) ? 'pointer' : 'not-allowed'
                       }}
-                      onClick={() => user?.isVerified && handleAcceptProposal(b.bookingId)}
-                      disabled={!user?.isVerified}
+                      onClick={() => (user?.isVerified && completionPct === 100) && handleAcceptProposal(b.bookingId)}
+                      disabled={!user?.isVerified || completionPct < 100}
                     >
-                      {user?.isVerified ? 'Accept Gig' : 'Locked'}
+                      {(user?.isVerified && completionPct === 100) ? 'Accept Gig' : 'Locked'}
                     </button>
                   ) : null}
                 </div>
@@ -262,15 +308,17 @@ export default function WorkerDashboard() {
           </div>
 
           {/* Profile completion card */}
-          <div style={{ background: '#FFF7ED', border: '1px solid #FFD8A8', borderRadius: '16px', padding: '1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+          <div style={{ background: completionPct === 100 ? '#ECFDF5' : '#FFF7ED', border: '1px solid', borderColor: completionPct === 100 ? '#A7F3D0' : '#FFD8A8', borderRadius: '16px', padding: '1rem', marginTop: '1.5rem', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
             <div style={{ textAlign: 'left' }}>
-              <span style={{ fontSize: '0.75rem', fontWeight: '800', color: '#EA580C', display: 'block' }}>Profile Completion</span>
-              <span style={{ fontSize: '0.65rem', color: '#FF6B00' }}>80% Completed</span>
+              <span style={{ fontSize: '0.75rem', fontWeight: '800', color: completionPct === 100 ? '#059669' : '#EA580C', display: 'block' }}>Profile Completion</span>
+              <span style={{ fontSize: '0.65rem', color: completionPct === 100 ? '#10B981' : '#FF6B00' }}>{completionPct}% Completed</span>
             </div>
-            <div style={{ flex: 1, margin: '0 1rem', height: '6px', background: '#FFD8A8', borderRadius: '3px', overflow: 'hidden' }}>
-              <div style={{ width: '80%', height: '100%', background: '#FF6B00', borderRadius: '3px' }} />
+            <div style={{ flex: 1, margin: '0 1rem', height: '6px', background: completionPct === 100 ? '#D1FAE5' : '#FFD8A8', borderRadius: '3px', overflow: 'hidden' }}>
+              <div style={{ width: `${completionPct}%`, height: '100%', background: completionPct === 100 ? '#10B981' : '#FF6B00', borderRadius: '3px', transition: 'width 0.5s ease-in-out' }} />
             </div>
-            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: '#FF6B00', cursor: 'pointer' }} onClick={() => navigate('/worker/profile')}>Complete Profile →</span>
+            <span style={{ fontSize: '0.75rem', fontWeight: '700', color: completionPct === 100 ? '#059669' : '#FF6B00', cursor: 'pointer' }} onClick={() => navigate('/worker/profile')}>
+              {completionPct === 100 ? 'View Profile →' : 'Complete Profile →'}
+            </span>
           </div>
 
         </div>

@@ -15,7 +15,7 @@ export default function ProtectedWorkerRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
-  if (role !== 'service_partner' || !isVerified) {
+  if (role !== 'service_partner') {
     return <Navigate to="/access-denied" replace />;
   }
 

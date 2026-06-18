@@ -291,8 +291,9 @@ export default function Login() {
         <div style={{ textAlign: 'center', marginTop: '1.25rem', fontSize: '0.85rem' }}>
           <span style={{ color: '#64748B' }}>Don't have an account? </span>
           <Link 
-            to="/register" 
-            style={{ 
+            to="/register"
+            state={{ prefilledRole: activeRole }}
+            style={{
               fontWeight: '700', 
               color: activeRole === 'patron' ? '#2563EB' : activeRole === 'service_partner' ? '#FF6B00' : '#7C3AED',
               textDecoration: 'none'

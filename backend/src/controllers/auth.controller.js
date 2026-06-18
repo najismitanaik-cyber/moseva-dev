@@ -4,6 +4,8 @@ const catchAsync = require('../utils/catchAsync');
 const ApiError = require('../utils/ApiError');
 
 exports.register = catchAsync(async (req, res) => {
+  console.log('[API POST /register] req.body received:', JSON.stringify(req.body));
+  console.log('[API POST /register] Role received:', req.body.role);
   const { user, accessToken, refreshToken } = await authService.register(req.body);
   // Set refresh token as httpOnly cookie
   res.cookie('refreshToken', refreshToken, {
@@ -17,7 +19,7 @@ exports.register = catchAsync(async (req, res) => {
 
 exports.login = catchAsync(async (req, res) => {
   const identifier = req.body.email || req.body.phone || req.body.identifier || req.body.username;
-  const { user, accessToken, refreshToken } = await authService.login(identifier, req.body.password);
+  const { user, accessToken, refreshToken } = await authService.login(identifier, req.body.password, req.body.role);
   res.cookie('refreshToken', refreshToken, {
     httpOnly: true,
     secure: process.env.NODE_ENV === 'production',

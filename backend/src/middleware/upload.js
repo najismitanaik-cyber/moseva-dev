@@ -21,6 +21,8 @@ const storage = multer.diskStorage({
       subfolder = 'icons';
     } else if (file.fieldname === 'media') {
       subfolder = 'jobs';
+    } else if (file.fieldname === 'idProof') {
+      subfolder = 'id-proofs';
     }
 
     const destPath = path.join(UPLOAD_BASE_DIR, subfolder);
@@ -39,13 +41,13 @@ const storage = multer.diskStorage({
 
 // File filter (images only by default, can be extended)
 const fileFilter = (req, file, cb) => {
-  const allowedExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
+  const allowedExtensions = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg', '.pdf'];
   const ext = path.extname(file.originalname).toLowerCase();
   
   if (allowedExtensions.includes(ext)) {
     cb(null, true);
   } else {
-    cb(new ApiError(400, 'INVALID_FILE_TYPE', `Only image uploads are allowed (${allowedExtensions.join(', ')})`), false);
+    cb(new ApiError(400, 'INVALID_FILE_TYPE', `Only image/pdf uploads are allowed (${allowedExtensions.join(', ')})`), false);
   }
 };
 

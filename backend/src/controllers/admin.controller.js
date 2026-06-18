@@ -246,7 +246,14 @@ exports.toggleUserVerify = catchAsync(async (req, res) => {
     throw new ApiError(403, 'FORBIDDEN', 'Cannot modify superadmin verification');
   }
 
-  await user.update({ isVerified: !user.isVerified });
+  const newVerified = !user.isVerified;
+  await user.update({ 
+    isVerified: newVerified,
+    verificationStatus: newVerified ? 'approved' : 'rejected',
+    verifiedBy: req.user.userId,
+    verifiedAt: new Date(),
+    rejectionReason: newVerified ? null : 'Approval revoked by admin'
+  });
   res.json({ success: true, data: user, message: `User verification status toggled to ${user.isVerified} successfully` });
 });
 

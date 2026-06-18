@@ -56,6 +56,8 @@ export default function Register() {
     e.preventDefault();
     if (!usernameInput || !emailInput || !passwordInput || !firstNameInput) return;
     
+    console.log('[Register.jsx] Selected Role:', role);
+    
     const registrationData = {
       username: usernameInput,
       email: emailInput,
@@ -75,6 +77,7 @@ export default function Register() {
       registrationData.idProofUrl = idProofUrl || 'https://moseva-dev.s3.amazonaws.com/id_proofs/default-proof.pdf';
     }
     
+    console.log('[Register.jsx] Signup payload being sent:', registrationData);
     dispatch(registerUser(registrationData));
   };
 
@@ -428,8 +431,9 @@ export default function Register() {
         <div style={{ textAlign: 'center', marginTop: '1.5rem', fontSize: '0.85rem' }}>
           <span style={{ color: '#64748B' }}>Already have an account? </span>
           <Link 
-            to="/login" 
-            style={{ 
+            to="/login"
+            state={{ prefilledRole: role }}
+            style={{
               fontWeight: '700', 
               color: role === 'patron' ? '#2563EB' : '#FF6B00',
               textDecoration: 'none'

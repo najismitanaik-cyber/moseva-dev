@@ -36,12 +36,38 @@ const User = sequelize.define('User', {
   phone: { type: DataTypes.STRING(20) },
   avatarUrl: { type: DataTypes.STRING(500), field: 'avatar_url' },
   bio: { type: DataTypes.TEXT },
+  aboutMe: { type: DataTypes.TEXT, field: 'about_me' },
+  profession: { type: DataTypes.STRING(100) },
   serviceCategory: { type: DataTypes.STRING(100), field: 'service_category' },
   skills: { type: DataTypes.STRING(500), field: 'skills' },
   experience: { type: DataTypes.STRING(100), field: 'experience' },
+  languagesKnown: { type: DataTypes.STRING(255), field: 'languages_known' },
+  serviceCharges: { type: DataTypes.STRING(100), field: 'service_charges' },
+  serviceArea: { type: DataTypes.STRING(255), field: 'service_area' },
   address: { type: DataTypes.TEXT, field: 'address' },
   idProofUrl: { type: DataTypes.STRING(500), field: 'id_proof_url' },
   isVerified: { type: DataTypes.BOOLEAN, defaultValue: false, field: 'is_verified' },
+  verificationStatus: {
+    type: DataTypes.ENUM('pending', 'approved', 'rejected'),
+    defaultValue: 'pending',
+    field: 'verification_status',
+    allowNull: false
+  },
+  verifiedBy: {
+    type: DataTypes.UUID,
+    field: 'verified_by',
+    allowNull: true
+  },
+  verifiedAt: {
+    type: DataTypes.DATE,
+    field: 'verified_at',
+    allowNull: true
+  },
+  rejectionReason: {
+    type: DataTypes.TEXT,
+    field: 'rejection_reason',
+    allowNull: true
+  },
   isActive: { type: DataTypes.BOOLEAN, defaultValue: true, field: 'is_active' },
   authProvider: {
     type: DataTypes.ENUM('local', 'google'),

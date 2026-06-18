@@ -99,6 +99,14 @@ exports.createBooking = catchAsync(async (req, res) => {
     throw new ApiError(400, 'PARTNER_REQUIRED', 'Service partner ID is required');
   }
 
+  const partnerUser = await User.findByPk(partnerId);
+  if (!partnerUser) {
+    throw new ApiError(404, 'PARTNER_NOT_FOUND', 'Service partner not found');
+  }
+  if (partnerUser.verificationStatus !== 'approved') {
+    throw new ApiError(403, 'PARTNER_NOT_APPROVED', 'Worker account must be approved by an admin before accepting or applying for jobs.');
+  }
+
   // Check if partner already applied/assigned
   const existingApplication = await Booking.findOne({
     where: {
@@ -190,6 +198,11 @@ exports.acceptBooking = catchAsync(async (req, res) => {
 
   if (booking.status !== 'pending') {
     throw new ApiError(400, 'INVALID_STATUS', `Booking is already ${booking.status}`);
+  }
+
+  const partnerUser = await User.findByPk(booking.servicePartnerId);
+  if (!partnerUser || partnerUser.verificationStatus !== 'approved') {
+    throw new ApiError(403, 'PARTNER_NOT_APPROVED', 'Worker account must be approved by an admin before accepting or applying for jobs.');
   }
 
   // Accept this booking

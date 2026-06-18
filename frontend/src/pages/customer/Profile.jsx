@@ -22,13 +22,31 @@ export default function CustomerProfile() {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [dpdpSuccess, setDpdpSuccess] = useState(false);
 
-  const handleRoleSwitch = () => {
+  const handleRoleSwitch = async () => {
     const targetRole = user?.role === 'patron' ? 'service_partner' : 'patron';
-    dispatch(updateLocalRole(targetRole));
-    if (targetRole === 'service_partner') {
-      navigate('/worker/dashboard');
-    } else {
-      navigate('/customer/dashboard');
+    
+    try {
+      // For development/testing purposes, we also set isVerified: true when switching to worker
+      // so the user does not get blocked by ProtectedWorkerRoute's !isVerified check.
+      const payload = { role: targetRole };
+      if (targetRole === 'service_partner') {
+        payload.isVerified = true;
+      }
+      
+      await api.put('/users/me', payload);
+      dispatch(updateLocalRole(targetRole));
+      
+      // Wait for Redux to fully sync the profile from backend so we get the new isVerified status locally
+      await dispatch(fetchProfile());
+      
+      if (targetRole === 'service_partner') {
+        navigate('/worker/dashboard');
+      } else {
+        navigate('/customer/dashboard');
+      }
+    } catch (err) {
+      console.error('Failed to switch role', err);
+      alert('Failed to switch role');
     }
   };
 

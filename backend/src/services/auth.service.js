@@ -27,6 +27,8 @@ class AuthService {
   }
 
   async register(userData) {
+    console.log('[AuthService.register] userData received:', JSON.stringify(userData));
+    console.log('[AuthService.register] Role before saving:', userData.role);
     const existing = await User.findOne({ where: { email: userData.email } });
     if (existing) {
       throw new ApiError(409, 'EMAIL_EXISTS', 'Email already registered');
@@ -40,6 +42,7 @@ class AuthService {
       passwordHash: userData.password, // will be hashed by model hook
       authProvider: 'local'
     });
+    console.log('[AuthService.register] Role after saving:', user.role);
     const tokens = await this.generateTokens(user);
     // Send verification email (noop in local dev)
     if (emailService && typeof emailService.sendVerificationEmail === 'function') {
@@ -48,7 +51,7 @@ class AuthService {
     return { user, ...tokens };
   }
 
-  async login(identifier, password) {
+  async login(identifier, password, requestedRole) {
     const { Op } = require('sequelize');
     const user = await User.findOne({
       where: {
@@ -65,6 +68,15 @@ class AuthService {
     if (!user.isActive) {
       throw new ApiError(403, 'USER_INACTIVE', 'Account is deactivated');
     }
+
+    if (requestedRole && requestedRole !== user.role) {
+      if (['superadmin', 'admin', 'steward'].includes(requestedRole) && !['superadmin', 'admin', 'steward'].includes(user.role)) {
+        throw new ApiError(403, 'ROLE_DENIED', 'You do not have administrative privileges.');
+      }
+      
+      // Removed auto role switching as requested by user
+    }
+
     const tokens = await this.generateTokens(user);
     return { user, ...tokens };
   }
@@ -125,6 +137,14 @@ class AuthService {
         }
         if (!user.avatarUrl && picture) {
           await user.update({ avatarUrl: picture });
+        }
+        if (role && role !== user.role) {
+          if (['patron', 'service_partner'].includes(role) && ['patron', 'service_partner'].includes(user.role)) {
+            await user.update({ role: role });
+            if (role === 'service_partner') {
+              await user.update({ isVerified: true });
+            }
+          }
         }
       } else {
         // Create a new user from Google profile
